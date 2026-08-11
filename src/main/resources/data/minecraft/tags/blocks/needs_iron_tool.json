@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "aster_risk:meteorite_ore",
-    "aster_risk:moonstone_ore"
+    "aster_risk:moonstone_ore",
+    "aster_risk:eclipse_altar",
+    "aster_risk:stellar_spire_core"
   ]
 }

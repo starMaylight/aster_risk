@@ -1,6 +1,6 @@
 {
     "type": "aster_risk:celestial_enchant",
-    "pattern": "CONSTELLATION",
+    "pattern": "ETERNAL_BOND",
     "input": {
         "tag": "aster_risk:enchantable_tools"
     },

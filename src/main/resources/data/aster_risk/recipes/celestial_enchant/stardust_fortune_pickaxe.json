@@ -1,6 +1,6 @@
 {
     "type": "aster_risk:celestial_enchant",
-    "pattern": "CONSTELLATION",
+    "pattern": "HEAVENS_HAMMER",
     "input": {
         "tag": "forge:tools/pickaxes"
     },

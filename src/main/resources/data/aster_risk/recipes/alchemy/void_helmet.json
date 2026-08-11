@@ -1,10 +1,18 @@
 {
     "type": "aster_risk:alchemy",
     "ingredients": [
-        { "item": "aster_risk:void_shard" },
-        { "item": "aster_risk:void_shard" },
-        { "item": "aster_risk:void_shard" },
-        { "item": "aster_risk:shadow_essence" }
+        {
+            "item": "aster_risk:void_shard"
+        },
+        {
+            "item": "aster_risk:void_shard"
+        },
+        {
+            "item": "aster_risk:shadow_essence"
+        },
+        {
+            "item": "aster_risk:shadow_essence"
+        }
     ],
     "result": {
         "item": "aster_risk:void_helmet",

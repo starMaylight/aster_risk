@@ -1,6 +1,6 @@
 {
     "type": "aster_risk:celestial_enchant",
-    "pattern": "ECLIPSE_RING",
+    "pattern": "CURSED_MIRROR",
     "input": {
         "tag": "aster_risk:enchantable_swords"
     },
