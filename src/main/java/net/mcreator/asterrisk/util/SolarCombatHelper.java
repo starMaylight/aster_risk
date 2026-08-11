@@ -29,6 +29,9 @@ public final class SolarCombatHelper {
     /** 1回の劣化で失う耐久の割合（最大耐久比） */
     private static final float DURABILITY_LOSS_RATIO = 0.1F;
 
+    /** MAX_HEALTH属性に設定できる下限値（バニラのRangedAttribute準拠） */
+    private static final float MIN_MAX_HEALTH = 1.0F;
+
     private SolarCombatHelper() {
     }
 
@@ -97,12 +100,14 @@ public final class SolarCombatHelper {
     /**
      * 通常のダメージ処理（hurt）を通さずにSynchedEntityData上の体力を直接削る。
      *
-     * 1. ターゲットの現在体力から攻撃力を引いた値を、最大体力に一時的に設定しなおす
+     * 1. ターゲットの現在体力から攻撃力を引いた値を、最大体力に設定しなおす
      * 2. setHealthで上限までの回復を要求すると、下げた最大体力にクランプされて体力が切り下がる
      *    （setHealthはSynchedEntityDataのDATA_HEALTH_IDへ書き込む）
-     * 3. 最大体力だけを元の値に戻す
+     * 3. 最大体力は下げたまま戻さない（最大体力ごと削り取る）
      *
      * これにより防具・耐性・被ダメージ上限・ダメージイベントのいずれも介さずに体力を削る。
+     * 残り体力が1未満（マイナス含む）に落ちる場合は最大体力を設定できず
+     * クランプで生き残ってしまうため、体力を0にして直接死亡判定を行う。
      *
      * @param fallbackSource 属性が取得できない場合や止めを刺す際に使うダメージソース
      */
@@ -119,31 +124,58 @@ public final class SolarCombatHelper {
         }
 
         try {
-            double originalMaxHealth = maxHealthAttr.getBaseValue();
             float remaining = target.getHealth() - damage;
-            // 最大体力は1未満に設定できないため、1を下回るなら致死扱いとする
-            boolean lethal = remaining < 1.0F;
-            float clampTarget = lethal ? 1.0F : remaining;
 
-            // 最大体力を下げて現在体力を強制的に切り下げる
-            maxHealthAttr.setBaseValue(clampTarget);
-            target.setHealth(Float.MAX_VALUE);
-            // 最大体力だけ元に戻す（体力は切り下がったまま）
-            maxHealthAttr.setBaseValue(originalMaxHealth);
-
-            // 陽の化身には正規ダメージとして通知（無敵中の巻き戻し対象から除外）
-            if (sun != null) {
-                sun.acceptPiercingDamage();
+            // マイナスに落ちた場合の修正:
+            // 最大体力は1未満に設定できずクランプで生き残ってしまうため、直接死亡させる
+            if (remaining < MIN_MAX_HEALTH) {
+                finishOff(target, fallbackSource);
+                return;
             }
 
-            // 残り1で止まった場合は通常ダメージで止めを刺す
-            if (lethal) {
-                target.hurt(fallbackSource, Math.max(1.0F, damage));
+            // 最大体力を下げて現在体力を強制的に切り下げる（最大値は戻さない）
+            maxHealthAttr.setBaseValue(remaining);
+            if (!EntityHealthAccess.setRawHealth(target, remaining)) {
+                // アクセサを特定できない場合は最大体力によるクランプを利用する
+                target.setHealth(Float.MAX_VALUE);
+            }
+
+            // 陽の化身には正規ダメージとして通知
+            // （無敵中の巻き戻し・最大体力の改変検知の対象から除外する）
+            if (sun != null) {
+                sun.acceptPiercingDamage();
             }
         } finally {
             if (sun != null) {
                 sun.setPierced(false);
             }
         }
+    }
+
+    /**
+     * 貫通攻撃の止め処理。
+     *
+     * hurtは無敵時間・耐性・カスタム防御で弾かれることがあるため、
+     * 体力を直接0にしてから死亡判定（die）を明示的に呼ぶ。
+     * dieはドロップ・経験値・死亡メッセージを処理し、二重呼び出しは内部で無視される。
+     */
+    private static void finishOff(LivingEntity target, DamageSource source) {
+        // 直前の被弾による無敵時間で弾かれないようにする
+        target.invulnerableTime = 0;
+
+        // SynchedEntityDataへ直接書き込む（setHealthのオーバーライド・クランプを回避）
+        if (!EntityHealthAccess.setRawHealth(target, 0.0F)) {
+            target.setHealth(0.0F);
+        }
+
+        if (target.getHealth() > 0.0F) {
+            // 体力を0にできなかった場合のフォールバック。
+            // killコマンド相当のダメージ種別で確実に死亡させる。
+            target.hurt(target.damageSources().genericKill(), Float.MAX_VALUE);
+            return;
+        }
+
+        // 体力0だけではドロップ・経験値が発生しないため死亡処理を明示的に呼ぶ
+        target.die(source);
     }
 }

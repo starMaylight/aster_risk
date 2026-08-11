@@ -10,6 +10,11 @@
         },
         {
             "type": "patchouli:text",
+            "title": "Bootstrapping the Circle",
+            "text": "The Ritual Circle can only receive $(mana)mana$() through linked $(item)Moonlight Focus$() blocks - but the Focus itself is normally crafted $(l)in$() the Circle.$(br2)To break this deadlock, the $(item)Altar Core$() offers a $(l)premium first-time ritual$() for a single $(item)Moonlight Focus$():$(br)$(li)$(item)Stellar Heart$()$(li)2x $(item)Prismatic Meteorite$()$(li)2x $(item)Radiant Diamond$()$(li)$(item)Celestial Nucleus$()$(li)$(item)Enhanced Gold$()$(li)$(item)Star Fragment$()$(br2)$(l)Requires all 4 obelisks linked$() (250 energy each) and 4800 mana.$(br2)Once one Focus powers your Circle, craft the rest with the far cheaper Circle recipe."
+        },
+        {
+            "type": "patchouli:text",
             "title": "Tips",
             "text": "$(li)Right-click while active to check $(l)progress$() and stored mana$(li)If no recipe matches, $(l)Shift + Right-click$() shows debug info about detected patterns (when enabled in config)$(li)Supply mana via $(item)Moonlight Focus$() links or adjacent mana sources$(br2)Craft powerful items such as the $(item)Moonlight Focus$() and $(item)Celestial Enchanting Table$() here."
         }

@@ -72,7 +72,8 @@ import java.util.List;
  * - ピースフル以外でのdiscard無効
  * - killコマンド（generic_kill）以外の即死系ダメージ無効
  * - 半径20ブロックより外からの攻撃無効
- * - 最大体力以上の一撃を受けた場合、ダメージを攻撃者へ反射（ブロック起因なら該当ブロックを空気化）
+ * - 最大体力以上の一撃を受けた場合、ダメージを貫通ダメージとして攻撃者へ反射
+ *   （ブロック起因なら該当ブロックを空気化）
  * - 被弾後1秒間無敵。無敵を貫通されたダメージは解除時に100倍回復し、死亡判定も解除後まで保留
  * - 1回あたりの被ダメージ上限 =（攻撃者の防具エンチャントLv合計 - 武器エンチャントLv合計）× 100
  *   （下限10 / 上限は最大体力の半分）
@@ -178,12 +179,15 @@ public class SunIncarnateEntity extends Monster {
     }
 
     /**
-     * 貫通攻撃によって削られた体力を正規のダメージとして受理する。
-     * 無敵中の巻き戻し（および解除時の全回復）の対象から外すため、
-     * 基準体力を現在値まで引き下げる。
+     * 貫通攻撃によって削られた体力・最大体力を正規のダメージとして受理する。
+     *
+     * 貫通攻撃は最大体力ごと削り取るため、
+     * - 無敵中の巻き戻し（および解除時の全回復）の対象から外すよう基準体力を引き下げ
+     * - 最大体力の改変検知（enforceMaxHealth）に復元されないよう記録値を更新する
      */
     public void acceptPiercingDamage() {
         this.healthAtInvulnStart = Math.min(this.healthAtInvulnStart, this.getHealth());
+        this.lockedMaxHealth = this.getMaxHealth();
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -446,14 +450,19 @@ public class SunIncarnateEntity extends Monster {
 
     /**
      * 即死級ダメージの反射。
-     * 攻撃者がエンティティならそのままダメージを移し替え、全装備の耐久値を最大値の10%分減らす。
+     *
+     * 攻撃者がエンティティなら、全装備を灼いた上でダメージを貫通ダメージとして移し替える。
+     * 貫通ダメージはSynchedEntityDataの体力を直接削るため、
+     * 防具・耐性・無敵時間・ダメージ軽減のいずれでも防げない。
      * ブロック起因（攻撃エンティティなし・発生位置あり）なら該当ブロックを空気で上書きする。
      */
     private void reflectLethalDamage(DamageSource source, float amount) {
         Entity attacker = source.getEntity() != null ? source.getEntity() : source.getDirectEntity();
         if (attacker instanceof LivingEntity living && living != this) {
             degradeEquipment(living);
-            living.hurt(this.damageSources().mobAttack(this), amount);
+            // 反射は貫通ダメージとして返す（防具・耐性・無敵時間・軽減をすべて無視）
+            SolarCombatHelper.dealPiercingDamage(living,
+                this.damageSources().mobAttack(this), amount);
         } else if (attacker == null) {
             Vec3 pos = source.getSourcePosition();
             if (pos != null) {

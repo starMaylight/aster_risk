@@ -16,7 +16,7 @@
         {
             "type": "patchouli:text",
             "title": "Rules of the Sun",
-            "text": "$(l)Unique battle rules:$()$(br)$(li)Attacks from beyond $(l)20 blocks$() are nullified$(li)Becomes $(l)invulnerable for 1 second$() after each hit$(li)Any single blow exceeding its max health is $(l)reflected back$() at the attacker$(li)Immune to fire and explosions$(li)Contact and reflection $(l)scorch your equipment$() - 10% max durability per hit; gear without durability is $(l)incinerated$()$(li)Everything within 20 blocks is set ablaze$(li)Liquids within 20 blocks evaporate"
+            "text": "$(l)Unique battle rules:$()$(br)$(li)Attacks from beyond $(l)20 blocks$() are nullified$(li)Becomes $(l)invulnerable for 1 second$() after each hit$(li)Any single blow exceeding its max health is $(l)reflected back$() as $(l)piercing damage$() - no armor, resistance or i-frames will save you$(li)Immune to fire and explosions$(li)Contact and reflection $(l)scorch your equipment$() - 10% max durability per hit; gear without durability is $(l)incinerated$()$(li)Everything within 20 blocks is set ablaze$(li)Liquids within 20 blocks evaporate"
         },
         {
             "type": "patchouli:text",

@@ -1,0 +1,25 @@
+{
+    "type": "aster_risk:ritual",
+    "ingredients": [
+        { "item": "aster_risk:stellar_heart" },
+        { "item": "aster_risk:prismatic_meteorite" },
+        { "item": "aster_risk:prismatic_meteorite" },
+        { "item": "aster_risk:radiant_diamond" },
+        { "item": "aster_risk:radiant_diamond" },
+        { "item": "aster_risk:celestial_nucleus" },
+        { "item": "aster_risk:enhanced_gold" },
+        { "item": "aster_risk:starflagment" }
+    ],
+    "result": {
+        "item": "aster_risk:moonlight_focus",
+        "count": 1
+    },
+    "mana_cost": 4800,
+    "requires_all_obelisks": true,
+    "required_energies": [
+        { "type": "lunar", "amount": 250 },
+        { "type": "stellar", "amount": 250 },
+        { "type": "solar", "amount": 250 },
+        { "type": "void", "amount": 250 }
+    ]
+}
