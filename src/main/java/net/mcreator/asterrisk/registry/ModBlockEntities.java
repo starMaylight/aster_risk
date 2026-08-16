@@ -19,6 +19,8 @@ import net.mcreator.asterrisk.block.entity.FocusChamberCoreBlockEntity;
 import net.mcreator.asterrisk.block.entity.CelestialEnchantingTableBlockEntity;
 import net.mcreator.asterrisk.registry.ModBlocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.mcreator.asterrisk.block.entity.LunarHangingSignBlockEntity;
+import net.mcreator.asterrisk.block.entity.LunarSignBlockEntity;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -142,4 +144,18 @@ public class ModBlockEntities {
         REGISTRY.register("celestial_enchanting_table", () -> 
             BlockEntityType.Builder.of(CelestialEnchantingTableBlockEntity::new,
                 ModBlocks.CELESTIAL_ENCHANTING_TABLE.get()).build(null));
+
+    // === 月の木材の看板 ===
+    // バニラのBlockEntityTypeは対象ブロックが固定なので専用の型を登録する
+    @SuppressWarnings("ConstantConditions")
+    public static final RegistryObject<BlockEntityType<LunarSignBlockEntity>> LUNAR_SIGN =
+        REGISTRY.register("lunar_sign", () ->
+            BlockEntityType.Builder.of(LunarSignBlockEntity::new,
+                ModBlocks.LUNAR_SIGN.get(), ModBlocks.LUNAR_WALL_SIGN.get()).build(null));
+
+    @SuppressWarnings("ConstantConditions")
+    public static final RegistryObject<BlockEntityType<LunarHangingSignBlockEntity>> LUNAR_HANGING_SIGN =
+        REGISTRY.register("lunar_hanging_sign", () ->
+            BlockEntityType.Builder.of(LunarHangingSignBlockEntity::new,
+                ModBlocks.LUNAR_HANGING_SIGN.get(), ModBlocks.LUNAR_WALL_HANGING_SIGN.get()).build(null));
 }

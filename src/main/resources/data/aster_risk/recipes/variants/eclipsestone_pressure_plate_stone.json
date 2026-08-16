@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "aster_risk:eclipsestone"
+    }
+  },
+  "result": {
+    "item": "aster_risk:eclipsestone_pressure_plate",
+    "count": 1
+  }
+}

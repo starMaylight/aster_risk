@@ -27,7 +27,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.items.IItemHandler;
+import net.mcreator.asterrisk.util.SimpleSlotItemHandler;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -52,9 +55,22 @@ public class MeteorSummoningBlockEntity extends BlockEntity {
     private final LazyOptional<BlockManaCapability.IBlockMana> manaHandler;
 
     private ItemStack core = ItemStack.EMPTY;
+
     private int summonProgress = 0;
     private int summonTime = 0;
     private boolean summoning = false;
+
+    /** 自動化用: 流星核スロット（召喚中はロック） */
+    private final LazyOptional<IItemHandler> itemHandlerOpt = LazyOptional.of(() ->
+        new SimpleSlotItemHandler(
+            () -> core,
+            stack -> { core = stack; },
+            stack -> stack.getItem() instanceof MeteorSummonCoreItem,
+            () -> summoning,
+            () -> {
+                setChanged();
+                if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+            }));
     
     private final Random random = new Random();
 
@@ -358,6 +374,9 @@ public class MeteorSummoningBlockEntity extends BlockEntity {
         if (cap == BlockManaCapability.BLOCK_MANA) {
             return manaHandler.cast();
         }
+        if (cap == ForgeCapabilities.ITEM_HANDLER) {
+            return itemHandlerOpt.cast();
+        }
         return super.getCapability(cap, side);
     }
 
@@ -365,5 +384,6 @@ public class MeteorSummoningBlockEntity extends BlockEntity {
     public void invalidateCaps() {
         super.invalidateCaps();
         manaHandler.invalidate();
+        itemHandlerOpt.invalidate();
     }
 }

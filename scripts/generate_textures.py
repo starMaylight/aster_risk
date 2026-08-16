@@ -76,6 +76,22 @@ PALETTES = {
         (50, 15, 65, 255),     # shadow
         (15, 5, 25, 255),      # outline - nearly black
     ),
+    "stellar_endgame": (
+        (255, 255, 235, 255),  # highlight - radiant white gold
+        (255, 225, 130, 255),  # base
+        (200, 165, 60, 255),   # shadow
+        (110, 80, 30, 255),    # outline
+    ),
+}
+
+
+# Secondary colour used by the late-game sets (cloth / gem inlays).
+# (accent_highlight, accent_base, accent_shadow)
+ACCENTS = {
+    "stellar": ((205, 175, 245, 255), (150, 105, 205, 255), (100, 65, 150, 255)),
+    "eclipse": ((200, 140, 250, 255), (150, 80, 210, 255), (95, 40, 145, 255)),
+    "stellar_endgame": ((225, 205, 255, 255), (170, 130, 225, 255),
+                        (110, 75, 165, 255)),
 }
 
 
@@ -165,15 +181,82 @@ BOOTS_TEMPLATE = [
     "................",
 ]
 
+# Late-game head pieces keep their own silhouette (crown / circlet) but are
+# drawn in the same style as the rest of the armour so a set reads as a set.
+# 'A'/'a' are the accent colours, used only by sets listed in ACCENTS.
+
+CROWN_TEMPLATE = [
+    "................",
+    "................",
+    "...D..D..D..D...",
+    "..DAD.DAD.DAD...",
+    "..DADDDADDDAD...",
+    "..DAAAAAAAAAD...",
+    "..DBBBBBBBBBD...",
+    "..DBHBBBBBBBD...",
+    "..DDDDDDDDDDD...",
+    "..DBSBBBBBBSD...",
+    "..DBSBBBBBBSD...",
+    "..DBBBBBBBBBD...",
+    "..DDDDDDDDDDD...",
+    "................",
+    "................",
+    "................",
+]
+
+DIADEM_TEMPLATE = [
+    "................",
+    "................",
+    "................",
+    "................",
+    "......D.D.D.....",
+    ".....DADADAD....",
+    "....DDADADADD...",
+    "....DAAAAAAAD...",
+    "....DBHBBBBBD...",
+    "....DBBBBBBBD...",
+    "....DDDDDDDDD...",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+]
+
+ROBE_TEMPLATE = [
+    "................",
+    "..DDD......DDD..",
+    "..DBSD....DSBD..",
+    "..DBSDDDDDDSBD..",
+    ".DSBBBBAABBBBSD.",
+    ".DBBBHBAABHBBBD.",
+    ".DBBBBBAABBBBBD.",
+    ".DBSBBBAABBBSBD.",
+    ".DBSBBBAABBBSBD.",
+    "..DSBBBAABBBSD..",
+    "..DBBBBAABBBBD..",
+    "..DBSBBAABBSBD..",
+    "..DBSBBAABBSBD..",
+    "..DBSaAAAAaSBD..",
+    "..DDDDDDDDDDDD..",
+    "................",
+]
+
 CHAR_MAP = {".": None, "D": 3, "S": 2, "B": 1, "H": 0}
+ACCENT_MAP = {"A": 1, "a": 2, "I": 0}
 
 
-def render_template(template, palette):
-    """Render an ascii template with the given palette."""
+def render_template(template, palette, accent=None):
+    """Render an ascii template with the given palette (and optional accent)."""
     img = make_image()
     px = img.load()
     for y, row in enumerate(template):
         for x, ch in enumerate(row):
+            if ch in ACCENT_MAP:
+                # sets without an accent fall back to the base ramp
+                px[x, y] = (accent[ACCENT_MAP[ch]] if accent
+                            else palette[ACCENT_MAP[ch]])
+                continue
             idx = CHAR_MAP.get(ch)
             if idx is not None:
                 px[x, y] = palette[idx]
@@ -182,21 +265,63 @@ def render_template(template, palette):
 
 # =============================================================================
 # Generate armor sets
+#
+# Keyed by the *registered item name*, not by slot, because the late-game sets
+# use flavoured names (crown / robe / greaves / diadem ...). Previously this
+# only emitted "<set>_<slot>.png", so stellar_crown, stellar_robe,
+# eclipse_armor and friends kept whatever art they happened to have, which is
+# why a set's four icons did not match each other or the worn texture.
 # =============================================================================
 
+ARMOR_SETS = {
+    "silver": [
+        ("silver_helmet", "HELMET"), ("silver_chestplate", "CHESTPLATE"),
+        ("silver_leggings", "LEGGINGS"), ("silver_boots", "BOOTS"),
+    ],
+    "lunar": [
+        ("lunar_helmet", "HELMET"), ("lunar_chestplate", "CHESTPLATE"),
+        ("lunar_leggings", "LEGGINGS"), ("lunar_boots", "BOOTS"),
+    ],
+    "meteorite": [
+        ("meteorite_helmet", "HELMET"), ("meteorite_chestplate", "CHESTPLATE"),
+        ("meteorite_leggings", "LEGGINGS"), ("meteorite_boots", "BOOTS"),
+    ],
+    "void": [
+        ("void_helmet", "HELMET"), ("void_chestplate", "CHESTPLATE"),
+        ("void_leggings", "LEGGINGS"), ("void_boots", "BOOTS"),
+    ],
+    "stellar": [
+        ("stellar_crown", "CROWN"), ("stellar_robe", "ROBE"),
+        ("stellar_leggings", "LEGGINGS"), ("stellar_boots", "BOOTS"),
+    ],
+    "eclipse": [
+        ("eclipse_crown", "CROWN"), ("eclipse_armor", "ROBE"),
+        ("eclipse_greaves", "LEGGINGS"), ("eclipse_boots", "BOOTS"),
+    ],
+    "stellar_endgame": [
+        ("stellar_diadem", "DIADEM"), ("stellar_vestment", "ROBE"),
+        ("stellar_pants", "LEGGINGS"), ("stellar_sabatons", "BOOTS"),
+    ],
+}
+
+
 def generate_armor():
-    pieces = [
-        ("helmet", HELMET_TEMPLATE),
-        ("chestplate", CHESTPLATE_TEMPLATE),
-        ("leggings", LEGGINGS_TEMPLATE),
-        ("boots", BOOTS_TEMPLATE),
-    ]
-    sets = ["silver", "lunar", "meteorite", "void", "stellar", "eclipse"]
-    for s in sets:
-        for piece_name, template in pieces:
-            img = render_template(template, PALETTES[s])
-            img.save(OUT_DIR / f"{s}_{piece_name}.png")
-            print(f"  -> {s}_{piece_name}.png")
+    templates = {
+        "HELMET": HELMET_TEMPLATE,
+        "CHESTPLATE": CHESTPLATE_TEMPLATE,
+        "LEGGINGS": LEGGINGS_TEMPLATE,
+        "BOOTS": BOOTS_TEMPLATE,
+        "CROWN": CROWN_TEMPLATE,
+        "DIADEM": DIADEM_TEMPLATE,
+        "ROBE": ROBE_TEMPLATE,
+    }
+    for set_name, pieces in ARMOR_SETS.items():
+        palette = PALETTES[set_name]
+        accent = ACCENTS.get(set_name)
+        for item_name, template_name in pieces:
+            img = render_template(templates[template_name], palette, accent)
+            img.save(OUT_DIR / f"{item_name}.png")
+            print(f"  -> {item_name}.png")
 
 
 # =============================================================================

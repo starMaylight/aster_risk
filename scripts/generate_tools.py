@@ -123,11 +123,17 @@ HANDLE_DARK = {
 }
 
 
+# Outline drawn around the whole tool, the way vanilla does it. Kept nearly
+# black for every material so the silhouette stays readable on any background.
+OUTLINE = (26, 22, 20, 255)
+
+
 def palette_map(head, handle=HANDLE):
     """Build a char->color map combining head + handle palette."""
     H, B, S, D = head
     return {
         "H": H, "B": B, "S": S, "D": D,
+        "K": OUTLINE,
         **handle,
     }
 
@@ -156,84 +162,89 @@ SWORD = [
     "kkkk............",
 ]
 
-# Pickaxe
+# --- Pickaxe / axe / shovel / hoe
+#
+# These used to be drawn as a vertical handle with the head sitting flat on
+# top, which is not how Minecraft draws tools at all. They now follow the
+# vanilla construction: a handle running diagonally from the bottom-left with
+# the head at the top-right, and a near-black outline ('K') around the whole
+# tool. The shapes are traced from the vanilla iron tools so the silhouettes
+# read as pickaxe / axe / shovel / hoe at a glance.
+
 PICKAXE = [
-    ".kkkk......kkkk.",
-    "kBHHBkkkkkkBHHBk",
-    "kBHHHHBBBBHHHHBk",
-    "kBHHHHHHHHHHHHBk",
-    ".kBHHSSSSSSHHBk.",
-    "..kBSSjjjjSSBk..",
-    "..kkkjkkkkjkkk..",
-    ".....khijk......",
-    "....khjijk......",
-    "....kjijk.......",
-    "...khjijk.......",
-    "...kjijk........",
-    "..khjijk........",
-    "..kjijk.........",
-    ".khjik..........",
-    ".kkkk...........",
+    "................",
+    "................",
+    "......SSSSS.....",
+    ".....SHHBBHSjh..",
+    "......SKKKBBik..",
+    "..........jHBK..",
+    ".........jhkBHK.",
+    "........jik.KBK.",
+    ".......jhk..KBK.",
+    "......jik...KHK.",
+    ".....jhk....KHK.",
+    "....jik......K..",
+    "...jhk..........",
+    "..jik...........",
+    "..kk............",
+    "................",
 ]
 
-# Axe - blade on right
 AXE = [
-    "kkkk............",
-    "kBHkk...........",
-    "kBHHkkk.........",
-    "kBHHHBkk........",
-    "kBHHHHHkk.......",
-    "kBSHHHHHkk......",
-    ".kBSSSHHHkkk....",
-    "..kkjjSSSHBkk...",
-    "....kkkkjjBHk...",
-    "......khijkk....",
-    ".....khjik......",
-    ".....kjik.......",
-    "....khjik.......",
-    "....kjik........",
-    "...khjik........",
-    "...kkkk.........",
+    "................",
+    ".........SS.....",
+    "........SHHS....",
+    ".......SHBHS....",
+    "......SHBBBjh...",
+    "......KHHBBBk...",
+    ".......KKjBBBK..",
+    "........jhkBBK..",
+    ".......jik.KK...",
+    "......jhk.......",
+    ".....jhk........",
+    "....jik.........",
+    "...jhk..........",
+    "..jik...........",
+    "..kk............",
+    "................",
 ]
 
-# Shovel
 SHOVEL = [
-    ".......kkkk.....",
-    "......kBHHBk....",
-    "......kBHSBk....",
-    "......kBSSBk....",
-    "......kBSSBk....",
-    "......kBSSBk....",
-    "......kkSSkk....",
-    ".......kkkk.....",
-    ".......khik.....",
-    "......khijk.....",
-    "......kjijk.....",
-    ".....khjik......",
-    ".....kjijk......",
-    "....khjik.......",
-    "....kjik........",
-    "...kkkk.........",
+    "................",
+    "................",
+    "...........SSK..",
+    "..........SHHBK.",
+    ".........SHHBHK.",
+    "........SHHBHHK.",
+    ".........jBHHK..",
+    "........jikHK...",
+    ".......jik.K....",
+    "......jhk.......",
+    ".....jik........",
+    "....jhk.........",
+    "..jjik..........",
+    "..jik...........",
+    "...kk...........",
+    "................",
 ]
 
-# Hoe
 HOE = [
-    "kkkkkkkk........",
-    "kBHHHHHBk.......",
-    "kBHSSSSBkk......",
-    "kBHSSSSSBk......",
-    ".kBSSSSSBk......",
-    "..kkkSjjkk......",
-    "....kkjkk.......",
-    ".....khik.......",
-    "....khijk.......",
-    "....kjijk.......",
-    "...khjik........",
-    "...kjijk........",
-    "..khjik.........",
-    "..kjik..........",
-    ".khjik..........",
-    ".kkkk...........",
+    "................",
+    ".......SSS......",
+    "......SHHHS.....",
+    ".......KKBHSjh..",
+    ".........KBBiK..",
+    "..........jHBK..",
+    ".........jhKK...",
+    "........jiK.....",
+    ".......jhK......",
+    "......jiK.......",
+    ".....jhK........",
+    "....jiK.........",
+    "...jhK..........",
+    "..jiK...........",
+    "..KK............",
+    "................",
 ]
 
 # Greatsword - wider, longer blade
@@ -441,21 +452,33 @@ CHARM = [
 # Generators
 # =============================================================================
 
+# Hand-drawn by the user - do not overwrite from a template.
+
+# Which tools each material set gets. Meteorite has no sword because
+# meteorite_greatsword already fills that slot.
+BASIC_TOOL_SETS = {
+    "silver": ["sword", "pickaxe", "axe", "shovel", "hoe"],
+    "moonstone": ["sword", "pickaxe", "axe", "shovel", "hoe"],
+    "meteorite": ["pickaxe", "axe", "shovel", "hoe"],
+}
+
+
 def generate_basic_tools():
-    """Sword, pickaxe, axe, shovel, hoe for silver and moonstone."""
-    materials = {"silver": HEADS["silver"], "moonstone": HEADS["moonstone"]}
-    tools = [
-        ("sword", SWORD),
-        ("pickaxe", PICKAXE),
-        ("axe", AXE),
-        ("shovel", SHOVEL),
-        ("hoe", HOE),
-    ]
-    for mat_name, head in materials.items():
-        for tool_name, template in tools:
-            img = render_template(template, palette_map(head))
-            img.save(OUT_DIR / f"{mat_name}_{tool_name}.png")
-            print(f"  -> {mat_name}_{tool_name}.png")
+    """Sword, pickaxe, axe, shovel, hoe for each basic material set."""
+    templates = {
+        "sword": SWORD,
+        "pickaxe": PICKAXE,
+        "axe": AXE,
+        "shovel": SHOVEL,
+        "hoe": HOE,
+    }
+    for mat_name, tool_names in BASIC_TOOL_SETS.items():
+        head = HEADS[mat_name]
+        for tool_name in tool_names:
+            out_name = f"{mat_name}_{tool_name}"
+            img = render_template(templates[tool_name], palette_map(head))
+            img.save(OUT_DIR / f"{out_name}.png")
+            print(f"  -> {out_name}.png")
 
 
 def generate_weapons():

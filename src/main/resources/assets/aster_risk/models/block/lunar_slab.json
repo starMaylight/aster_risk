@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "aster_risk:block/lunar_planks",
+    "top": "aster_risk:block/lunar_planks",
+    "side": "aster_risk:block/lunar_planks"
+  }
+}

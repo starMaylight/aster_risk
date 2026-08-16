@@ -27,7 +27,12 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
+import net.mcreator.asterrisk.registry.ModFluids;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -60,6 +65,126 @@ public class AlchemicalCauldronBlockEntity extends BlockEntity {
     
     @Nullable
     private AlchemyRecipe currentRecipe = null;
+
+    /** 完成品の搬出バッファ */
+    private final List<ItemStack> outputBuffer = new ArrayList<>();
+    private static final int MAX_OUTPUT = 8;
+
+    /** 月水タンクの容量（1バケツ=1000mB=waterLevel 1.0） */
+    public static final int TANK_CAPACITY = 1000;
+
+    /**
+     * 月水専用の流体スロット。
+     * moonwater以外は受け付けない。
+     */
+    private final IFluidHandler fluidHandler = new IFluidHandler() {
+        @Override public int getTanks() { return 1; }
+
+        @Override public FluidStack getFluidInTank(int tank) {
+            int amount = (int) (waterLevel * TANK_CAPACITY);
+            return amount <= 0 ? FluidStack.EMPTY : new FluidStack(ModFluids.MOONWATER.get(), amount);
+        }
+
+        @Override public int getTankCapacity(int tank) { return TANK_CAPACITY; }
+
+        @Override public boolean isFluidValid(int tank, FluidStack stack) {
+            return stack.getFluid() == ModFluids.MOONWATER.get();
+        }
+
+        @Override public int fill(FluidStack resource, FluidAction action) {
+            if (resource.isEmpty() || !isFluidValid(0, resource)) return 0;
+            int current = (int) (waterLevel * TANK_CAPACITY);
+            int accepted = Math.min(resource.getAmount(), TANK_CAPACITY - current);
+            if (accepted <= 0) return 0;
+            if (action.execute()) {
+                waterLevel = Math.min(1.0f, (current + accepted) / (float) TANK_CAPACITY);
+                syncChange();
+            }
+            return accepted;
+        }
+
+        @Override public FluidStack drain(FluidStack resource, FluidAction action) {
+            if (resource.isEmpty() || !isFluidValid(0, resource)) return FluidStack.EMPTY;
+            return drain(resource.getAmount(), action);
+        }
+
+        @Override public FluidStack drain(int maxDrain, FluidAction action) {
+            int current = (int) (waterLevel * TANK_CAPACITY);
+            int drained = Math.min(maxDrain, current);
+            if (drained <= 0) return FluidStack.EMPTY;
+            if (action.execute()) {
+                waterLevel = Math.max(0f, (current - drained) / (float) TANK_CAPACITY);
+                syncChange();
+            }
+            return new FluidStack(ModFluids.MOONWATER.get(), drained);
+        }
+    };
+    private final LazyOptional<IFluidHandler> fluidHandlerOpt = LazyOptional.of(() -> fluidHandler);
+
+    /**
+     * 自動化用アイテムハンドラ。
+     * スロット 0..3 = 材料投入 / 4..11 = 完成品搬出
+     */
+    private final IItemHandler itemHandler = new IItemHandler() {
+        @Override public int getSlots() { return MAX_INGREDIENTS + MAX_OUTPUT; }
+
+        @Override public ItemStack getStackInSlot(int slot) {
+            if (slot < MAX_INGREDIENTS) {
+                return slot < ingredients.size() ? ingredients.get(slot) : ItemStack.EMPTY;
+            }
+            int out = slot - MAX_INGREDIENTS;
+            return out < outputBuffer.size() ? outputBuffer.get(out) : ItemStack.EMPTY;
+        }
+
+        @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            if (slot >= MAX_INGREDIENTS || stack.isEmpty()) return stack;
+            // 月水バケツは流体スロット経由で入れる想定だが、搬入されたら補充として扱う
+            if (stack.is(ModItems.MOONWATER_BUCKET.get())) return stack;
+            if (processing || ingredients.size() >= MAX_INGREDIENTS) return stack;
+
+            if (!simulate) {
+                ingredients.add(stack.copyWithCount(1));
+                syncChange();
+            }
+            ItemStack rest = stack.copy();
+            rest.shrink(1);
+            return rest;
+        }
+
+        @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            if (slot < MAX_INGREDIENTS || amount <= 0) return ItemStack.EMPTY;
+            int out = slot - MAX_INGREDIENTS;
+            if (out >= outputBuffer.size()) return ItemStack.EMPTY;
+
+            ItemStack inSlot = outputBuffer.get(out);
+            if (inSlot.isEmpty()) return ItemStack.EMPTY;
+            int taken = Math.min(amount, inSlot.getCount());
+            ItemStack result = inSlot.copy();
+            result.setCount(taken);
+            if (!simulate) {
+                inSlot.shrink(taken);
+                if (inSlot.isEmpty()) outputBuffer.remove(out);
+                syncChange();
+            }
+            return result;
+        }
+
+        @Override public int getSlotLimit(int slot) { return slot < MAX_INGREDIENTS ? 1 : 64; }
+
+        @Override public boolean isItemValid(int slot, ItemStack stack) {
+            return slot < MAX_INGREDIENTS && !processing
+                && ingredients.size() < MAX_INGREDIENTS
+                && !stack.is(ModItems.MOONWATER_BUCKET.get());
+        }
+    };
+    private final LazyOptional<IItemHandler> itemHandlerOpt = LazyOptional.of(() -> itemHandler);
+
+    private void syncChange() {
+        setChanged();
+        if (level != null && !level.isClientSide()) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
+    }
 
     public AlchemicalCauldronBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.ALCHEMICAL_CAULDRON.get(), pos, state);
@@ -148,9 +273,13 @@ public class AlchemicalCauldronBlockEntity extends BlockEntity {
         double y = pos.getY() + 1.0;
         double z = pos.getZ() + 0.5;
         
-        ItemEntity itemEntity = new ItemEntity(level, x, y, z, result);
-        itemEntity.setDeltaMovement(0, 0.2, 0);
-        level.addFreshEntity(itemEntity);
+        if (outputBuffer.size() < MAX_OUTPUT) {
+            outputBuffer.add(result.copy());
+        } else {
+            ItemEntity itemEntity = new ItemEntity(level, x, y, z, result);
+            itemEntity.setDeltaMovement(0, 0.2, 0);
+            level.addFreshEntity(itemEntity);
+        }
 
         // エフェクト
         if (level instanceof ServerLevel serverLevel) {
@@ -246,6 +375,14 @@ public class AlchemicalCauldronBlockEntity extends BlockEntity {
             ingredientList.add(itemTag);
         }
         tag.put("ingredients", ingredientList);
+
+        ListTag outputList = new ListTag();
+        for (ItemStack stack : outputBuffer) {
+            CompoundTag itemTag = new CompoundTag();
+            stack.save(itemTag);
+            outputList.add(itemTag);
+        }
+        tag.put("outputBuffer", outputList);
     }
 
     @Override
@@ -263,6 +400,12 @@ public class AlchemicalCauldronBlockEntity extends BlockEntity {
         ListTag ingredientList = tag.getList("ingredients", 10);
         for (int i = 0; i < ingredientList.size(); i++) {
             ingredients.add(ItemStack.of(ingredientList.getCompound(i)));
+        }
+
+        outputBuffer.clear();
+        ListTag outputList = tag.getList("outputBuffer", 10);
+        for (int i = 0; i < outputList.size(); i++) {
+            outputBuffer.add(ItemStack.of(outputList.getCompound(i)));
         }
     }
 
@@ -285,6 +428,12 @@ public class AlchemicalCauldronBlockEntity extends BlockEntity {
         if (cap == BlockManaCapability.BLOCK_MANA) {
             return manaHandler.cast();
         }
+        if (cap == ForgeCapabilities.ITEM_HANDLER) {
+            return itemHandlerOpt.cast();
+        }
+        if (cap == ForgeCapabilities.FLUID_HANDLER) {
+            return fluidHandlerOpt.cast();
+        }
         return super.getCapability(cap, side);
     }
 
@@ -292,5 +441,7 @@ public class AlchemicalCauldronBlockEntity extends BlockEntity {
     public void invalidateCaps() {
         super.invalidateCaps();
         manaHandler.invalidate();
+        itemHandlerOpt.invalidate();
+        fluidHandlerOpt.invalidate();
     }
 }

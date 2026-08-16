@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "aster_risk:block/eclipse_stone",
+    "top": "aster_risk:block/eclipse_stone",
+    "side": "aster_risk:block/eclipse_stone"
+  }
+}

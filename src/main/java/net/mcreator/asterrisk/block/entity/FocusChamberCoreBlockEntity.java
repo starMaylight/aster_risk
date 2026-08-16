@@ -24,6 +24,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.items.IItemHandler;
+
+import javax.annotation.Nonnull;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -39,7 +45,7 @@ import java.util.List;
  * 3. マナが供給され、アイテムが正しければクラフト開始
  * 4. 内容物のアイテムは視点を合わせた時に表示
  */
-public class FocusChamberCoreBlockEntity extends BlockEntity {
+public class FocusChamberCoreBlockEntity extends BlockEntity implements net.mcreator.asterrisk.mana.IManaReceiver {
     
     // マルチブロック構造
     // コアはY=2の中央 (2,2,2)
@@ -57,6 +63,79 @@ public class FocusChamberCoreBlockEntity extends BlockEntity {
     private FocusChamberRecipe currentRecipe = null;
     private List<ItemStack> storedItems = new ArrayList<>();
     private static final int MAX_ITEMS = 9;
+
+    /** 完成品の搬出バッファ（ホッパー・パイプで取り出せるようにする） */
+    private final List<ItemStack> outputBuffer = new ArrayList<>();
+    private static final int MAX_OUTPUT = 9;
+
+    /**
+     * 自動化用のアイテムハンドラ。
+     * スロット 0..8 = 投入（storedItems） / 9..17 = 搬出（outputBuffer）
+     */
+    private final IItemHandler itemHandler = new IItemHandler() {
+        @Override
+        public int getSlots() {
+            return MAX_ITEMS + MAX_OUTPUT;
+        }
+
+        @Override
+        public ItemStack getStackInSlot(int slot) {
+            if (slot < MAX_ITEMS) {
+                return slot < storedItems.size() ? storedItems.get(slot) : ItemStack.EMPTY;
+            }
+            int out = slot - MAX_ITEMS;
+            return out < outputBuffer.size() ? outputBuffer.get(out) : ItemStack.EMPTY;
+        }
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            // 搬出スロットへの投入は不可
+            if (slot >= MAX_ITEMS || stack.isEmpty()) return stack;
+            if (isProcessing || storedItems.size() >= MAX_ITEMS) return stack;
+
+            if (!simulate) {
+                ItemStack one = stack.copy();
+                one.setCount(1);
+                storedItems.add(one);
+                setChanged();
+            }
+            ItemStack rest = stack.copy();
+            rest.shrink(1);
+            return rest;
+        }
+
+        @Override
+        public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            // 完成品のみ取り出せる（投入済み素材は処理待ちなので抜かせない）
+            if (slot < MAX_ITEMS || amount <= 0) return ItemStack.EMPTY;
+            int out = slot - MAX_ITEMS;
+            if (out >= outputBuffer.size()) return ItemStack.EMPTY;
+
+            ItemStack inSlot = outputBuffer.get(out);
+            if (inSlot.isEmpty()) return ItemStack.EMPTY;
+
+            int taken = Math.min(amount, inSlot.getCount());
+            ItemStack result = inSlot.copy();
+            result.setCount(taken);
+            if (!simulate) {
+                inSlot.shrink(taken);
+                if (inSlot.isEmpty()) outputBuffer.remove(out);
+                setChanged();
+            }
+            return result;
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
+            return slot < MAX_ITEMS ? 1 : 64;
+        }
+
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return slot < MAX_ITEMS && !isProcessing && storedItems.size() < MAX_ITEMS;
+        }
+    };
+    private final LazyOptional<IItemHandler> itemHandlerOpt = LazyOptional.of(() -> itemHandler);
     
     public FocusChamberCoreBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.FOCUS_CHAMBER_CORE.get(), pos, state);
@@ -113,9 +192,9 @@ public class FocusChamberCoreBlockEntity extends BlockEntity {
             worldPosition.west()    // 西
         };
         
-        // 空気穴のチェック
+        // 開口部のチェック（搬入用のホッパー・パイプ等を挿せるようにする）
         for (BlockPos hole : airHoles) {
-            if (!level.getBlockState(hole).isAir()) {
+            if (!isValidOpening(level, hole)) {
                 return false;
             }
         }
@@ -145,6 +224,32 @@ public class FocusChamberCoreBlockEntity extends BlockEntity {
         return true;
     }
     
+    /**
+     * 開口部として有効かチェック。
+     *
+     * 空気のほか、光を通す非不透過ブロック（ガラス等）と
+     * アイテム搬入に使うブロック（ホッパー・各種パイプなど、
+     * ITEM_HANDLERを公開するBlockEntity）を許可する。
+     * これによりホッパーやパイプを挿しても構造が壊れない。
+     */
+    private boolean isValidOpening(Level level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        if (state.isAir()) {
+            return true;
+        }
+        // フレーム素材で塞ぐのは不可（開口部として機能しないため）
+        if (isValidFrameBlock(state)) {
+            return false;
+        }
+        // アイテム搬入口として機能するブロックは許可
+        BlockEntity be = level.getBlockEntity(pos);
+        if (be != null && be.getCapability(ForgeCapabilities.ITEM_HANDLER).isPresent()) {
+            return true;
+        }
+        // 光を遮らないブロック（ガラス・松明など）も開口部として許可
+        return !state.isSolidRender(level, pos);
+    }
+
     /**
      * フレームとして有効なブロックかチェック
      */
@@ -224,15 +329,19 @@ public class FocusChamberCoreBlockEntity extends BlockEntity {
         // アイテム消費
         storedItems.clear();
         
-        // 結果アイテムをドロップ
+        // 結果アイテムを搬出バッファへ（満杯の場合のみドロップ）
         ItemStack result = currentRecipe.getResultItem().copy();
         double x = worldPosition.getX() + 0.5;
         double y = worldPosition.getY() + 1.5;
         double z = worldPosition.getZ() + 0.5;
-        
-        ItemEntity entity = new ItemEntity(level, x, y, z, result);
-        entity.setDeltaMovement(0, 0.2, 0);
-        level.addFreshEntity(entity);
+
+        if (outputBuffer.size() < MAX_OUTPUT) {
+            outputBuffer.add(result);
+        } else {
+            ItemEntity entity = new ItemEntity(level, x, y, z, result);
+            entity.setDeltaMovement(0, 0.2, 0);
+            level.addFreshEntity(entity);
+        }
         
         // エフェクト
         level.playSound(null, worldPosition, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 1.0f, 1.5f);
@@ -274,6 +383,12 @@ public class FocusChamberCoreBlockEntity extends BlockEntity {
      * コンテンツをドロップ
      */
     public void dropContents() {
+        if (level != null && !outputBuffer.isEmpty()) {
+            for (ItemStack stack : outputBuffer) {
+                Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
+            }
+            outputBuffer.clear();
+        }
         if (level != null && !storedItems.isEmpty()) {
             for (ItemStack stack : storedItems) {
                 Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
@@ -284,6 +399,12 @@ public class FocusChamberCoreBlockEntity extends BlockEntity {
     
     // Getters
     public float getStoredMana() { return storedMana; }
+
+    @Override
+    public float getMana() { return storedMana; }
+
+    @Override
+    public boolean canReceiveMana() { return storedMana < MAX_MANA; }
     public float getMaxMana() { return MAX_MANA; }
     public float getStoredMoonlight() { return storedMana; } // 後方互換
     public float getMaxMoonlight() { return MAX_MANA; } // 後方互換
@@ -307,6 +428,12 @@ public class FocusChamberCoreBlockEntity extends BlockEntity {
             itemsTag.add(stack.save(new CompoundTag()));
         }
         tag.put("Items", itemsTag);
+
+        ListTag outTag = new ListTag();
+        for (ItemStack stack : outputBuffer) {
+            outTag.add(stack.save(new CompoundTag()));
+        }
+        tag.put("OutputItems", outTag);
     }
     
     @Override
@@ -322,6 +449,12 @@ public class FocusChamberCoreBlockEntity extends BlockEntity {
         for (int i = 0; i < itemsTag.size(); i++) {
             storedItems.add(ItemStack.of(itemsTag.getCompound(i)));
         }
+
+        outputBuffer.clear();
+        ListTag outTag = tag.getList("OutputItems", Tag.TAG_COMPOUND);
+        for (int i = 0; i < outTag.size(); i++) {
+            outputBuffer.add(ItemStack.of(outTag.getCompound(i)));
+        }
     }
     
     @Override
@@ -335,5 +468,24 @@ public class FocusChamberCoreBlockEntity extends BlockEntity {
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Nonnull
+    @Override
+    public <T> LazyOptional<T> getCapability(@Nonnull Capability<T> cap, @Nullable net.minecraft.core.Direction side) {
+        if (cap == ForgeCapabilities.ITEM_HANDLER) {
+            return itemHandlerOpt.cast();
+        }
+        return super.getCapability(cap, side);
+    }
+
+    @Override
+    public void invalidateCaps() {
+        super.invalidateCaps();
+        itemHandlerOpt.invalidate();
+    }
+
+    public List<ItemStack> getOutputBuffer() {
+        return outputBuffer;
     }
 }

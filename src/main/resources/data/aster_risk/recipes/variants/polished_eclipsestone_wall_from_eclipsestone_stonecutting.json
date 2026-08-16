@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "aster_risk:eclipsestone"
+  },
+  "result": "aster_risk:polished_eclipsestone_wall",
+  "count": 1
+}

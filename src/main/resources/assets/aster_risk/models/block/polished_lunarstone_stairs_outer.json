@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "aster_risk:block/polished_lunar_stone",
+    "top": "aster_risk:block/polished_lunar_stone",
+    "side": "aster_risk:block/polished_lunar_stone"
+  }
+}

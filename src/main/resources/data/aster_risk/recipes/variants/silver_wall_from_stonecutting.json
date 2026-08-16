@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "aster_risk:silver_block"
+  },
+  "result": "aster_risk:silver_wall",
+  "count": 1
+}

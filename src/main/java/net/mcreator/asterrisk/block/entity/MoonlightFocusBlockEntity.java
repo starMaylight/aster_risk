@@ -1,6 +1,7 @@
 package net.mcreator.asterrisk.block.entity;
 
 import net.mcreator.asterrisk.mana.IManaReceiver;
+import net.mcreator.asterrisk.mana.ManaTransfer;
 import net.mcreator.asterrisk.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -32,8 +33,8 @@ import java.util.Set;
  * 4. リンク先に蓄積済みマナを送信
  * 5. 複数のブロックとリンク可能
  */
-public class MoonlightFocusBlockEntity extends BlockEntity {
-    
+public class MoonlightFocusBlockEntity extends BlockEntity implements IManaReceiver {
+
     private float storedMana = 0;
     private static final float MAX_MANA = 500;
     private static final float MANA_PER_TICK = 0.25f;
@@ -109,32 +110,20 @@ public class MoonlightFocusBlockEntity extends BlockEntity {
                 continue;
             }
             
-            float sent = 0;
-            boolean showLaser = false;
-            
-            // リンク先の種類に応じて処理
-            if (be instanceof MoonlightFocusBlockEntity focus) {
-                // Focus同士のリンク - レーザー表示あり
-                sent = focus.receiveManaFromFocus(sendPerTarget);
-                showLaser = true;
-            } else if (be instanceof FocusChamberCoreBlockEntity chamber) {
-                // ChamberCore - レーザー表示あり
-                sent = chamber.receiveMana(sendPerTarget);
-                showLaser = true;
-            } else if (be instanceof RitualCircleBlockEntity circle) {
-                // RitualCircle - レーザー表示なし
-                sent = circle.receiveMana(sendPerTarget);
-                showLaser = false;
-            } else if (be instanceof CelestialEnchantingTableBlockEntity enchantTable) {
-                // CelestialEnchantTable - レーザー表示なし
-                sent = enchantTable.receiveMana(sendPerTarget);
-                showLaser = false;
-            } else {
-                // 不明なブロック - リンク解除
+            // マナを要求しないブロックはリンク解除
+            if (!ManaTransfer.isManaSink(be)) {
                 toRemove.add(linkedPos);
                 continue;
             }
-            
+
+            // 送信は共通経路に統一
+            // （IManaReceiver / BLOCK_MANA Capability のどちらでも可）
+            float sent = ManaTransfer.send(be, sendPerTarget);
+
+            // レーザー表示はFocus同士とChamberCoreのみ
+            boolean showLaser = be instanceof MoonlightFocusBlockEntity
+                || be instanceof FocusChamberCoreBlockEntity;
+
             storedMana -= sent;
             
             // レーザーパーティクル表示（FocusとChamberCoreのみ）
@@ -147,14 +136,30 @@ public class MoonlightFocusBlockEntity extends BlockEntity {
         linkedPositions.removeAll(toRemove);
     }
     
-    /**
-     * 他のFocusからマナを受け取る
-     */
-    public float receiveManaFromFocus(float amount) {
+    // ===== IManaReceiver =====
+    //
+    // フォーカス同士をリンクできるようにするために実装している。
+    // これが無いと ManaTransfer#isManaSink が false を返すため、
+    // リンク杖で他のフォーカスを指しても addLink が弾いていた。
+
+    @Override
+    public float receiveMana(float amount) {
+        if (amount <= 0) return 0;
         float received = Math.min(amount, MAX_MANA - storedMana);
+        if (received <= 0) return 0;
         storedMana += received;
         setChanged();
         return received;
+    }
+
+    @Override
+    public float getMana() {
+        return storedMana;
+    }
+
+    @Override
+    public boolean canReceiveMana() {
+        return storedMana < MAX_MANA;
     }
     
     /**
@@ -218,11 +223,8 @@ public class MoonlightFocusBlockEntity extends BlockEntity {
 
         BlockEntity be = level.getBlockEntity(targetPos);
 
-        // リンク可能なブロックかチェック
-        if (be instanceof MoonlightFocusBlockEntity ||
-            be instanceof FocusChamberCoreBlockEntity ||
-            be instanceof RitualCircleBlockEntity ||
-            be instanceof CelestialEnchantingTableBlockEntity) {
+        // マナを要求するブロックであればリンク可能
+        if (ManaTransfer.isManaSink(be)) {
 
             linkedPositions.add(targetPos);
             setChanged();

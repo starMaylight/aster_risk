@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "aster_risk:lunarstone"
+  },
+  "result": "aster_risk:lunarstone_tiles_wall",
+  "count": 1
+}

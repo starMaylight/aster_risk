@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "aster_risk:eclipsestone"
+    }
+  ],
+  "result": {
+    "item": "aster_risk:eclipsestone_button"
+  }
+}

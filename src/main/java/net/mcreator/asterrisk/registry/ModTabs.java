@@ -217,6 +217,12 @@ public class ModTabs {
             event.accept(ModItems.MOONSTONE_SHOVEL.get());
             event.accept(ModItems.MOONSTONE_HOE.get());
 
+            // === 隕鉄のツールセット ===
+            event.accept(ModItems.METEORITE_PICKAXE.get());
+            event.accept(ModItems.METEORITE_AXE.get());
+            event.accept(ModItems.METEORITE_SHOVEL.get());
+            event.accept(ModItems.METEORITE_HOE.get());
+
             // === 新武器 ===
             event.accept(ModItems.PRISMATIC_GREATSWORD.get());
             event.accept(ModItems.SUN_SWORD.get());
@@ -234,6 +240,84 @@ public class ModTabs {
             event.accept(ModItems.VOID_CHESTPLATE.get());
             event.accept(ModItems.VOID_LEGGINGS.get());
             event.accept(ModItems.VOID_BOOTS.get());
+
+            // === バリエーション: 隕鉄 ===
+            event.accept(ModItems.METEORITE_STAIRS.get());
+            event.accept(ModItems.METEORITE_SLAB.get());
+            event.accept(ModItems.METEORITE_WALL.get());
+            event.accept(ModItems.METEORITE_BUTTON.get());
+            event.accept(ModItems.METEORITE_PRESSURE_PLATE.get());
+
+            // === バリエーション: 銀 ===
+            event.accept(ModItems.SILVER_STAIRS.get());
+            event.accept(ModItems.SILVER_SLAB.get());
+            event.accept(ModItems.SILVER_WALL.get());
+            event.accept(ModItems.SILVER_BUTTON.get());
+            event.accept(ModItems.SILVER_PRESSURE_PLATE.get());
+
+            // === バリエーション: 月の木材 ===
+            event.accept(ModItems.LUNAR_STAIRS.get());
+            event.accept(ModItems.LUNAR_SLAB.get());
+            event.accept(ModItems.LUNAR_FENCE.get());
+            event.accept(ModItems.LUNAR_FENCE_GATE.get());
+            event.accept(ModItems.LUNAR_DOOR.get());
+            event.accept(ModItems.LUNAR_TRAPDOOR.get());
+            event.accept(ModItems.LUNAR_BUTTON.get());
+            event.accept(ModItems.LUNAR_PRESSURE_PLATE.get());
+            event.accept(ModItems.LUNAR_SIGN.get());
+            event.accept(ModItems.LUNAR_HANGING_SIGN.get());
+
+            // === 石材/砂ファミリー ===
+            event.accept(ModItems.POLISHED_ECLIPSESTONE.get());
+            event.accept(ModItems.ECLIPSESTONE_BRICKS.get());
+            event.accept(ModItems.CRACKED_ECLIPSESTONE_BRICKS.get());
+            event.accept(ModItems.ECLIPSESTONE_TILES.get());
+            event.accept(ModItems.CRACKED_ECLIPSESTONE_TILES.get());
+            event.accept(ModItems.CHISELED_ECLIPSESTONE.get());
+            event.accept(ModItems.ECLIPSESTONE_STAIRS.get());
+            event.accept(ModItems.ECLIPSESTONE_SLAB.get());
+            event.accept(ModItems.ECLIPSESTONE_WALL.get());
+            event.accept(ModItems.POLISHED_ECLIPSESTONE_STAIRS.get());
+            event.accept(ModItems.POLISHED_ECLIPSESTONE_SLAB.get());
+            event.accept(ModItems.POLISHED_ECLIPSESTONE_WALL.get());
+            event.accept(ModItems.ECLIPSESTONE_BRICKS_STAIRS.get());
+            event.accept(ModItems.ECLIPSESTONE_BRICKS_SLAB.get());
+            event.accept(ModItems.ECLIPSESTONE_BRICKS_WALL.get());
+            event.accept(ModItems.ECLIPSESTONE_TILES_STAIRS.get());
+            event.accept(ModItems.ECLIPSESTONE_TILES_SLAB.get());
+            event.accept(ModItems.ECLIPSESTONE_TILES_WALL.get());
+            event.accept(ModItems.ECLIPSESTONE_BUTTON.get());
+            event.accept(ModItems.ECLIPSESTONE_PRESSURE_PLATE.get());
+            event.accept(ModItems.POLISHED_LUNARSTONE.get());
+            event.accept(ModItems.LUNARSTONE_BRICKS.get());
+            event.accept(ModItems.CRACKED_LUNARSTONE_BRICKS.get());
+            event.accept(ModItems.LUNARSTONE_TILES.get());
+            event.accept(ModItems.CRACKED_LUNARSTONE_TILES.get());
+            event.accept(ModItems.CHISELED_LUNARSTONE.get());
+            event.accept(ModItems.LUNARSTONE_STAIRS.get());
+            event.accept(ModItems.LUNARSTONE_SLAB.get());
+            event.accept(ModItems.LUNARSTONE_WALL.get());
+            event.accept(ModItems.POLISHED_LUNARSTONE_STAIRS.get());
+            event.accept(ModItems.POLISHED_LUNARSTONE_SLAB.get());
+            event.accept(ModItems.POLISHED_LUNARSTONE_WALL.get());
+            event.accept(ModItems.LUNARSTONE_BRICKS_STAIRS.get());
+            event.accept(ModItems.LUNARSTONE_BRICKS_SLAB.get());
+            event.accept(ModItems.LUNARSTONE_BRICKS_WALL.get());
+            event.accept(ModItems.LUNARSTONE_TILES_STAIRS.get());
+            event.accept(ModItems.LUNARSTONE_TILES_SLAB.get());
+            event.accept(ModItems.LUNARSTONE_TILES_WALL.get());
+            event.accept(ModItems.LUNARSTONE_BUTTON.get());
+            event.accept(ModItems.LUNARSTONE_PRESSURE_PLATE.get());
+            event.accept(ModItems.STARFALL_SANDSTONE.get());
+            event.accept(ModItems.CHISELED_STARFALL_SANDSTONE.get());
+            event.accept(ModItems.CUT_STARFALL_SANDSTONE.get());
+            event.accept(ModItems.SMOOTH_STARFALL_SANDSTONE.get());
+            event.accept(ModItems.STARFALL_SANDSTONE_STAIRS.get());
+            event.accept(ModItems.STARFALL_SANDSTONE_SLAB.get());
+            event.accept(ModItems.STARFALL_SANDSTONE_WALL.get());
+            event.accept(ModItems.CUT_STARFALL_SANDSTONE_SLAB.get());
+            event.accept(ModItems.SMOOTH_STARFALL_SANDSTONE_STAIRS.get());
+            event.accept(ModItems.SMOOTH_STARFALL_SANDSTONE_SLAB.get());
         }
     }
 }

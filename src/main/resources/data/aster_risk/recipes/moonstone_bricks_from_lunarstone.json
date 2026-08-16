@@ -1,14 +1,8 @@
 {
-    "type": "minecraft:crafting_shaped",
-    "pattern": [
-        "LL",
-        "LL"
-    ],
-    "key": {
-        "L": { "item": "aster_risk:lunarstone" }
-    },
-    "result": {
-        "item": "aster_risk:moonstone_bricks",
-        "count": 4
-    }
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "aster_risk:lunarstone"
+  },
+  "result": "aster_risk:moonstone_bricks",
+  "count": 1
 }

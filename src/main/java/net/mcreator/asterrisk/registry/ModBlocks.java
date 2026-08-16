@@ -4,7 +4,22 @@ import net.mcreator.asterrisk.AsterRiskMod;
 import net.mcreator.asterrisk.block.*;
 import net.mcreator.asterrisk.block.entity.ObeliskEnergyType;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.ButtonBlock;
+import net.minecraft.world.level.block.CeilingHangingSignBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.PressurePlateBlock;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.StandingSignBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.level.block.WallHangingSignBlock;
+import net.minecraft.world.level.block.WallSignBlock;
+import net.minecraft.world.level.block.state.properties.BlockSetType;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -122,6 +137,249 @@ public class ModBlocks {
             .sound(SoundType.STONE)
             .lightLevel(state -> 12)
             .noOcclusion()));
+
+
+    // ==========================================================
+    // === バリエーション（バニラの石材/木材ファミリー準拠） ===
+    // ==========================================================
+
+    static {
+        // BlockSetType / WoodType を先に登録しておく
+        ModWoodTypes.init();
+    }
+
+    /** 隕鉄ブロックの共通特性 */
+    private static BlockBehaviour.Properties meteoriteProps() {
+        return BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_BROWN)
+            .sound(SoundType.METAL)
+            .requiresCorrectToolForDrops()
+            .strength(5.0f, 12.0f);
+    }
+
+    /** 銀ブロックの共通特性 */
+    private static BlockBehaviour.Properties silverProps() {
+        return BlockBehaviour.Properties.of()
+            .mapColor(MapColor.METAL)
+            .sound(SoundType.METAL)
+            .requiresCorrectToolForDrops()
+            .strength(4.0f, 8.0f);
+    }
+
+    /** 月の木材の共通特性 */
+    private static BlockBehaviour.Properties lunarWoodProps() {
+        return BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_LIGHT_BLUE)
+            .sound(SoundType.WOOD)
+            .ignitedByLava()
+            .strength(2.0f, 3.0f);
+    }
+
+    // === 隕鉄（石材系: 階段/ハーフ/塀/ボタン/感圧板） ===
+    public static final RegistryObject<Block> METEORITE_STAIRS = REGISTRY.register("meteorite_stairs",
+        () -> new StairBlock(() -> METEORITE_BLOCK.get().defaultBlockState(), meteoriteProps()));
+    public static final RegistryObject<Block> METEORITE_SLAB = REGISTRY.register("meteorite_slab",
+        () -> new SlabBlock(meteoriteProps()));
+    public static final RegistryObject<Block> METEORITE_WALL = REGISTRY.register("meteorite_wall",
+        () -> new WallBlock(meteoriteProps()));
+    public static final RegistryObject<Block> METEORITE_BUTTON = REGISTRY.register("meteorite_button",
+        () -> new ButtonBlock(BlockBehaviour.Properties.of().noCollission().strength(0.5f).sound(SoundType.METAL),
+            BlockSetType.STONE, 20, false));
+    public static final RegistryObject<Block> METEORITE_PRESSURE_PLATE = REGISTRY.register("meteorite_pressure_plate",
+        () -> new PressurePlateBlock(PressurePlateBlock.Sensitivity.MOBS,
+            meteoriteProps().noCollission().strength(0.5f), BlockSetType.STONE));
+
+    // === 銀（石材系） ===
+    public static final RegistryObject<Block> SILVER_STAIRS = REGISTRY.register("silver_stairs",
+        () -> new StairBlock(() -> SILVER_BLOCK.get().defaultBlockState(), silverProps()));
+    public static final RegistryObject<Block> SILVER_SLAB = REGISTRY.register("silver_slab",
+        () -> new SlabBlock(silverProps()));
+    public static final RegistryObject<Block> SILVER_WALL = REGISTRY.register("silver_wall",
+        () -> new WallBlock(silverProps()));
+    public static final RegistryObject<Block> SILVER_BUTTON = REGISTRY.register("silver_button",
+        () -> new ButtonBlock(BlockBehaviour.Properties.of().noCollission().strength(0.5f).sound(SoundType.METAL),
+            BlockSetType.STONE, 20, false));
+    public static final RegistryObject<Block> SILVER_PRESSURE_PLATE = REGISTRY.register("silver_pressure_plate",
+        () -> new PressurePlateBlock(PressurePlateBlock.Sensitivity.MOBS,
+            silverProps().noCollission().strength(0.5f), BlockSetType.STONE));
+
+    // === 月の木材（木材系） ===
+    public static final RegistryObject<Block> LUNAR_STAIRS = REGISTRY.register("lunar_stairs",
+        () -> new StairBlock(() -> LUNARPLANKS.get().defaultBlockState(), lunarWoodProps()));
+    public static final RegistryObject<Block> LUNAR_SLAB = REGISTRY.register("lunar_slab",
+        () -> new SlabBlock(lunarWoodProps()));
+    public static final RegistryObject<Block> LUNAR_FENCE = REGISTRY.register("lunar_fence",
+        () -> new FenceBlock(lunarWoodProps()));
+    public static final RegistryObject<Block> LUNAR_FENCE_GATE = REGISTRY.register("lunar_fence_gate",
+        () -> new FenceGateBlock(lunarWoodProps(), ModWoodTypes.LUNAR_WOOD));
+    public static final RegistryObject<Block> LUNAR_DOOR = REGISTRY.register("lunar_door",
+        () -> new DoorBlock(lunarWoodProps().noOcclusion().pushReaction(PushReaction.DESTROY),
+            ModWoodTypes.LUNAR_SET));
+    public static final RegistryObject<Block> LUNAR_TRAPDOOR = REGISTRY.register("lunar_trapdoor",
+        () -> new TrapDoorBlock(lunarWoodProps().noOcclusion().isValidSpawn((s, g, p, e) -> false),
+            ModWoodTypes.LUNAR_SET));
+    public static final RegistryObject<Block> LUNAR_BUTTON = REGISTRY.register("lunar_button",
+        () -> new ButtonBlock(BlockBehaviour.Properties.of().noCollission().strength(0.5f).sound(SoundType.WOOD),
+            ModWoodTypes.LUNAR_SET, 30, true));
+    public static final RegistryObject<Block> LUNAR_PRESSURE_PLATE = REGISTRY.register("lunar_pressure_plate",
+        () -> new PressurePlateBlock(PressurePlateBlock.Sensitivity.EVERYTHING,
+            lunarWoodProps().noCollission().strength(0.5f), ModWoodTypes.LUNAR_SET));
+
+    // === 月の木材の看板 ===
+    public static final RegistryObject<Block> LUNAR_SIGN = REGISTRY.register("lunar_sign",
+        () -> new LunarSignBlocks.Standing(lunarWoodProps().noCollission().strength(1.0f),
+            ModWoodTypes.LUNAR_WOOD));
+    public static final RegistryObject<Block> LUNAR_WALL_SIGN = REGISTRY.register("lunar_wall_sign",
+        () -> new LunarSignBlocks.Wall(lunarWoodProps().noCollission().strength(1.0f)
+            .lootFrom(LUNAR_SIGN), ModWoodTypes.LUNAR_WOOD));
+    public static final RegistryObject<Block> LUNAR_HANGING_SIGN = REGISTRY.register("lunar_hanging_sign",
+        () -> new LunarSignBlocks.CeilingHanging(lunarWoodProps().noCollission().strength(1.0f),
+            ModWoodTypes.LUNAR_WOOD));
+    public static final RegistryObject<Block> LUNAR_WALL_HANGING_SIGN = REGISTRY.register("lunar_wall_hanging_sign",
+        () -> new LunarSignBlocks.WallHanging(lunarWoodProps().noCollission().strength(1.0f)
+            .lootFrom(LUNAR_HANGING_SIGN), ModWoodTypes.LUNAR_WOOD));
+
+
+    // ==========================================================
+    // === 石材ファミリー（蝕石 / 月の石）と砂ファミリー（流星砂） ===
+    // ==========================================================
+
+    private static BlockBehaviour.Properties eclipseProps() {
+        return BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_BLACK)
+            .sound(SoundType.DEEPSLATE)
+            .requiresCorrectToolForDrops()
+            .strength(3.0f, 9.0f);
+    }
+
+    private static BlockBehaviour.Properties lunarStoneProps() {
+        return BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_LIGHT_GRAY)
+            .sound(SoundType.STONE)
+            .requiresCorrectToolForDrops()
+            .strength(1.5f, 6.0f);
+    }
+
+    private static BlockBehaviour.Properties starfallSandstoneProps() {
+        return BlockBehaviour.Properties.of()
+            .mapColor(MapColor.SAND)
+            .sound(SoundType.STONE)
+            .requiresCorrectToolForDrops()
+            .strength(0.8f);
+    }
+
+    // --- eclipsestone ---
+    public static final RegistryObject<Block> POLISHED_ECLIPSESTONE = REGISTRY.register("polished_eclipsestone",
+        () -> new Block(eclipseProps()));
+    public static final RegistryObject<Block> ECLIPSESTONE_BRICKS = REGISTRY.register("eclipsestone_bricks",
+        () -> new Block(eclipseProps()));
+    public static final RegistryObject<Block> CRACKED_ECLIPSESTONE_BRICKS = REGISTRY.register("cracked_eclipsestone_bricks",
+        () -> new Block(eclipseProps()));
+    public static final RegistryObject<Block> ECLIPSESTONE_TILES = REGISTRY.register("eclipsestone_tiles",
+        () -> new Block(eclipseProps()));
+    public static final RegistryObject<Block> CRACKED_ECLIPSESTONE_TILES = REGISTRY.register("cracked_eclipsestone_tiles",
+        () -> new Block(eclipseProps()));
+    public static final RegistryObject<Block> CHISELED_ECLIPSESTONE = REGISTRY.register("chiseled_eclipsestone",
+        () -> new Block(eclipseProps()));
+    public static final RegistryObject<Block> ECLIPSESTONE_STAIRS = REGISTRY.register("eclipsestone_stairs",
+        () -> new StairBlock(() -> ECLIPSESTONE.get().defaultBlockState(), eclipseProps()));
+    public static final RegistryObject<Block> ECLIPSESTONE_SLAB = REGISTRY.register("eclipsestone_slab",
+        () -> new SlabBlock(eclipseProps()));
+    public static final RegistryObject<Block> ECLIPSESTONE_WALL = REGISTRY.register("eclipsestone_wall",
+        () -> new WallBlock(eclipseProps()));
+    public static final RegistryObject<Block> POLISHED_ECLIPSESTONE_STAIRS = REGISTRY.register("polished_eclipsestone_stairs",
+        () -> new StairBlock(() -> POLISHED_ECLIPSESTONE.get().defaultBlockState(), eclipseProps()));
+    public static final RegistryObject<Block> POLISHED_ECLIPSESTONE_SLAB = REGISTRY.register("polished_eclipsestone_slab",
+        () -> new SlabBlock(eclipseProps()));
+    public static final RegistryObject<Block> POLISHED_ECLIPSESTONE_WALL = REGISTRY.register("polished_eclipsestone_wall",
+        () -> new WallBlock(eclipseProps()));
+    public static final RegistryObject<Block> ECLIPSESTONE_BRICKS_STAIRS = REGISTRY.register("eclipsestone_bricks_stairs",
+        () -> new StairBlock(() -> ECLIPSESTONE_BRICKS.get().defaultBlockState(), eclipseProps()));
+    public static final RegistryObject<Block> ECLIPSESTONE_BRICKS_SLAB = REGISTRY.register("eclipsestone_bricks_slab",
+        () -> new SlabBlock(eclipseProps()));
+    public static final RegistryObject<Block> ECLIPSESTONE_BRICKS_WALL = REGISTRY.register("eclipsestone_bricks_wall",
+        () -> new WallBlock(eclipseProps()));
+    public static final RegistryObject<Block> ECLIPSESTONE_TILES_STAIRS = REGISTRY.register("eclipsestone_tiles_stairs",
+        () -> new StairBlock(() -> ECLIPSESTONE_TILES.get().defaultBlockState(), eclipseProps()));
+    public static final RegistryObject<Block> ECLIPSESTONE_TILES_SLAB = REGISTRY.register("eclipsestone_tiles_slab",
+        () -> new SlabBlock(eclipseProps()));
+    public static final RegistryObject<Block> ECLIPSESTONE_TILES_WALL = REGISTRY.register("eclipsestone_tiles_wall",
+        () -> new WallBlock(eclipseProps()));
+    public static final RegistryObject<Block> ECLIPSESTONE_BUTTON = REGISTRY.register("eclipsestone_button",
+        () -> new ButtonBlock(BlockBehaviour.Properties.of().noCollission().strength(0.5f).sound(SoundType.STONE),
+            BlockSetType.STONE, 20, false));
+    public static final RegistryObject<Block> ECLIPSESTONE_PRESSURE_PLATE = REGISTRY.register("eclipsestone_pressure_plate",
+        () -> new PressurePlateBlock(PressurePlateBlock.Sensitivity.MOBS,
+            eclipseProps().noCollission().strength(0.5f), BlockSetType.STONE));
+    // --- lunarstone ---
+    public static final RegistryObject<Block> POLISHED_LUNARSTONE = REGISTRY.register("polished_lunarstone",
+        () -> new Block(lunarStoneProps()));
+    public static final RegistryObject<Block> LUNARSTONE_BRICKS = REGISTRY.register("lunarstone_bricks",
+        () -> new Block(lunarStoneProps()));
+    public static final RegistryObject<Block> CRACKED_LUNARSTONE_BRICKS = REGISTRY.register("cracked_lunarstone_bricks",
+        () -> new Block(lunarStoneProps()));
+    public static final RegistryObject<Block> LUNARSTONE_TILES = REGISTRY.register("lunarstone_tiles",
+        () -> new Block(lunarStoneProps()));
+    public static final RegistryObject<Block> CRACKED_LUNARSTONE_TILES = REGISTRY.register("cracked_lunarstone_tiles",
+        () -> new Block(lunarStoneProps()));
+    public static final RegistryObject<Block> CHISELED_LUNARSTONE = REGISTRY.register("chiseled_lunarstone",
+        () -> new Block(lunarStoneProps()));
+    public static final RegistryObject<Block> LUNARSTONE_STAIRS = REGISTRY.register("lunarstone_stairs",
+        () -> new StairBlock(() -> LUNARSTONE.get().defaultBlockState(), lunarStoneProps()));
+    public static final RegistryObject<Block> LUNARSTONE_SLAB = REGISTRY.register("lunarstone_slab",
+        () -> new SlabBlock(lunarStoneProps()));
+    public static final RegistryObject<Block> LUNARSTONE_WALL = REGISTRY.register("lunarstone_wall",
+        () -> new WallBlock(lunarStoneProps()));
+    public static final RegistryObject<Block> POLISHED_LUNARSTONE_STAIRS = REGISTRY.register("polished_lunarstone_stairs",
+        () -> new StairBlock(() -> POLISHED_LUNARSTONE.get().defaultBlockState(), lunarStoneProps()));
+    public static final RegistryObject<Block> POLISHED_LUNARSTONE_SLAB = REGISTRY.register("polished_lunarstone_slab",
+        () -> new SlabBlock(lunarStoneProps()));
+    public static final RegistryObject<Block> POLISHED_LUNARSTONE_WALL = REGISTRY.register("polished_lunarstone_wall",
+        () -> new WallBlock(lunarStoneProps()));
+    public static final RegistryObject<Block> LUNARSTONE_BRICKS_STAIRS = REGISTRY.register("lunarstone_bricks_stairs",
+        () -> new StairBlock(() -> LUNARSTONE_BRICKS.get().defaultBlockState(), lunarStoneProps()));
+    public static final RegistryObject<Block> LUNARSTONE_BRICKS_SLAB = REGISTRY.register("lunarstone_bricks_slab",
+        () -> new SlabBlock(lunarStoneProps()));
+    public static final RegistryObject<Block> LUNARSTONE_BRICKS_WALL = REGISTRY.register("lunarstone_bricks_wall",
+        () -> new WallBlock(lunarStoneProps()));
+    public static final RegistryObject<Block> LUNARSTONE_TILES_STAIRS = REGISTRY.register("lunarstone_tiles_stairs",
+        () -> new StairBlock(() -> LUNARSTONE_TILES.get().defaultBlockState(), lunarStoneProps()));
+    public static final RegistryObject<Block> LUNARSTONE_TILES_SLAB = REGISTRY.register("lunarstone_tiles_slab",
+        () -> new SlabBlock(lunarStoneProps()));
+    public static final RegistryObject<Block> LUNARSTONE_TILES_WALL = REGISTRY.register("lunarstone_tiles_wall",
+        () -> new WallBlock(lunarStoneProps()));
+    public static final RegistryObject<Block> LUNARSTONE_BUTTON = REGISTRY.register("lunarstone_button",
+        () -> new ButtonBlock(BlockBehaviour.Properties.of().noCollission().strength(0.5f).sound(SoundType.STONE),
+            BlockSetType.STONE, 20, false));
+    public static final RegistryObject<Block> LUNARSTONE_PRESSURE_PLATE = REGISTRY.register("lunarstone_pressure_plate",
+        () -> new PressurePlateBlock(PressurePlateBlock.Sensitivity.MOBS,
+            lunarStoneProps().noCollission().strength(0.5f), BlockSetType.STONE));
+
+    // --- 流星砂（砂岩系） ---
+    public static final RegistryObject<Block> STARFALL_SANDSTONE = REGISTRY.register("starfall_sandstone",
+        () -> new Block(starfallSandstoneProps()));
+    public static final RegistryObject<Block> CHISELED_STARFALL_SANDSTONE = REGISTRY.register("chiseled_starfall_sandstone",
+        () -> new Block(starfallSandstoneProps()));
+    public static final RegistryObject<Block> CUT_STARFALL_SANDSTONE = REGISTRY.register("cut_starfall_sandstone",
+        () -> new Block(starfallSandstoneProps()));
+    public static final RegistryObject<Block> SMOOTH_STARFALL_SANDSTONE = REGISTRY.register("smooth_starfall_sandstone",
+        () -> new Block(starfallSandstoneProps().strength(2.0f, 6.0f)));
+
+    public static final RegistryObject<Block> STARFALL_SANDSTONE_STAIRS = REGISTRY.register("starfall_sandstone_stairs",
+        () -> new StairBlock(() -> STARFALL_SANDSTONE.get().defaultBlockState(), starfallSandstoneProps()));
+    public static final RegistryObject<Block> STARFALL_SANDSTONE_SLAB = REGISTRY.register("starfall_sandstone_slab",
+        () -> new SlabBlock(starfallSandstoneProps()));
+    public static final RegistryObject<Block> STARFALL_SANDSTONE_WALL = REGISTRY.register("starfall_sandstone_wall",
+        () -> new WallBlock(starfallSandstoneProps()));
+
+    public static final RegistryObject<Block> CUT_STARFALL_SANDSTONE_SLAB = REGISTRY.register("cut_starfall_sandstone_slab",
+        () -> new SlabBlock(starfallSandstoneProps()));
+
+    public static final RegistryObject<Block> SMOOTH_STARFALL_SANDSTONE_STAIRS = REGISTRY.register("smooth_starfall_sandstone_stairs",
+        () -> new StairBlock(() -> SMOOTH_STARFALL_SANDSTONE.get().defaultBlockState(),
+            starfallSandstoneProps().strength(2.0f, 6.0f)));
+    public static final RegistryObject<Block> SMOOTH_STARFALL_SANDSTONE_SLAB = REGISTRY.register("smooth_starfall_sandstone_slab",
+        () -> new SlabBlock(starfallSandstoneProps().strength(2.0f, 6.0f)));
 
     public static void register(IEventBus eventBus) {
         REGISTRY.register(eventBus);

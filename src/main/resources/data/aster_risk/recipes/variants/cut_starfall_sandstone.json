@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "aster_risk:starfall_sandstone"
+    }
+  },
+  "result": {
+    "item": "aster_risk:cut_starfall_sandstone",
+    "count": 4
+  }
+}

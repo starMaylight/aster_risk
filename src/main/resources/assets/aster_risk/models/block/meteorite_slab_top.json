@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "aster_risk:block/meteorite_block",
+    "top": "aster_risk:block/meteorite_block",
+    "side": "aster_risk:block/meteorite_block"
+  }
+}

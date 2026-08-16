@@ -54,6 +54,10 @@
     "aster_risk:void_dagger",
     "aster_risk:shadow_scythe",
     "aster_risk:meteor_hammer",
-    "aster_risk:sun_sword"
+    "aster_risk:sun_sword",
+    "aster_risk:meteorite_pickaxe",
+    "aster_risk:meteorite_axe",
+    "aster_risk:meteorite_shovel",
+    "aster_risk:meteorite_hoe"
   ]
 }

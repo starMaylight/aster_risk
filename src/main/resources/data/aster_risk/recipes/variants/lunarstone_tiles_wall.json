@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "aster_risk:lunarstone_tiles"
+    }
+  },
+  "result": {
+    "item": "aster_risk:lunarstone_tiles_wall",
+    "count": 6
+  }
+}

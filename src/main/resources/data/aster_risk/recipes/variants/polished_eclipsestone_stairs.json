@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "aster_risk:polished_eclipsestone"
+    }
+  },
+  "result": {
+    "item": "aster_risk:polished_eclipsestone_stairs",
+    "count": 4
+  }
+}

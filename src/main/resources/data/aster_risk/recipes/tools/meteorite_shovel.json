@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "M",
+    "T",
+    "T"
+  ],
+  "key": {
+    "M": {
+      "tag": "forge:gems/meteorite"
+    },
+    "T": {
+      "tag": "forge:rods/wooden"
+    }
+  },
+  "result": {
+    "item": "aster_risk:meteorite_shovel"
+  }
+}

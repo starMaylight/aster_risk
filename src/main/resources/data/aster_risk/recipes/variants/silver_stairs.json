@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "aster_risk:silver_block"
+    }
+  },
+  "result": {
+    "item": "aster_risk:silver_stairs",
+    "count": 4
+  }
+}

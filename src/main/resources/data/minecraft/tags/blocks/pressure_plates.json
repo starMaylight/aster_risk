@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "aster_risk:meteorite_pressure_plate",
+    "aster_risk:silver_pressure_plate",
+    "aster_risk:lunar_pressure_plate",
+    "aster_risk:eclipsestone_pressure_plate",
+    "aster_risk:lunarstone_pressure_plate"
+  ]
+}

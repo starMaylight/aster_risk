@@ -6,7 +6,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
@@ -28,32 +27,46 @@ public class StellarEndgameArmorItem extends ArmorItem {
         super(MATERIAL, type, properties.fireResistant());
     }
     
-    @Override
-    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
-        if (!level.isClientSide() && entity instanceof Player player) {
-            if (hasFullSet(player)) {
-                applyFullSetBonus(player);
+    private static final EquipmentSlot[] ARMOR_SLOTS = {
+        EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+    };
+
+    /**
+     * 装備中のスロットにある部位だけに効果を適用する。
+     *
+     * 以前は inventoryTick から呼んでいたが、Inventory#tick はメインインベントリの
+     * 36スロットしか回さないため、着用中の防具には一度も届かず、逆に「持っているだけ」の
+     * 防具に部位効果が乗っていた。ArmorSetBonusHandler の毎tick処理から呼ぶ。
+     */
+    public static void applyEquippedEffects(Player player) {
+        int pieces = 0;
+        for (EquipmentSlot slot : ARMOR_SLOTS) {
+            if (player.getItemBySlot(slot).getItem() instanceof StellarEndgameArmorItem armor) {
+                armor.applyPieceBonus(player);
+                pieces++;
             }
-            applyPieceBonus(player, level, this.type);
+        }
+        if (pieces == ARMOR_SLOTS.length) {
+            applyFullSetBonus(player);
         }
     }
-    
-    private boolean hasFullSet(Player player) {
-        ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
-        ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
-        ItemStack legs = player.getItemBySlot(EquipmentSlot.LEGS);
-        ItemStack feet = player.getItemBySlot(EquipmentSlot.FEET);
-        
-        return head.getItem() instanceof StellarEndgameArmorItem &&
-               chest.getItem() instanceof StellarEndgameArmorItem &&
-               legs.getItem() instanceof StellarEndgameArmorItem &&
-               feet.getItem() instanceof StellarEndgameArmorItem;
+
+    /**
+     * 星霊セットをフル装備しているか（着用スロットのみを見る）
+     */
+    public static boolean hasFullSet(Player player) {
+        for (EquipmentSlot slot : ARMOR_SLOTS) {
+            if (!(player.getItemBySlot(slot).getItem() instanceof StellarEndgameArmorItem)) {
+                return false;
+            }
+        }
+        return true;
     }
-    
-    private void applyFullSetBonus(Player player) {
+
+    private static void applyFullSetBonus(Player player) {
         // フルセットボーナス：発光効果
         player.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, false, false));
-        
+
         // マナ回復ボーナス
         if (player.tickCount % 20 == 0) {
             LunarManaCapability.get(player).ifPresent(mana -> {
@@ -61,9 +74,9 @@ public class StellarEndgameArmorItem extends ArmorItem {
             });
         }
     }
-    
-    private void applyPieceBonus(Player player, Level level, Type type) {
-        switch (type) {
+
+    private void applyPieceBonus(Player player) {
+        switch (this.type) {
             case HELMET -> {
                 // マナ回復UP（毎秒追加回復）
                 if (player.tickCount % 40 == 0) {
@@ -100,6 +113,8 @@ public class StellarEndgameArmorItem extends ArmorItem {
             case BOOTS -> TooltipHelper.addStat(tooltip, ChatFormatting.YELLOW, "tooltip.aster_risk.stellar_endgame.bonus_boots");
         }
         TooltipHelper.addDescription(tooltip, "tooltip.aster_risk.stellar_endgame.set_bonus");
+        TooltipHelper.addDescription(tooltip, "tooltip.aster_risk.stellar_endgame.set_stellar");
+        TooltipHelper.addDescription(tooltip, "tooltip.aster_risk.stellar_endgame.set_void");
     }
     
     @Override

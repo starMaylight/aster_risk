@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "aster_risk:meteorite_slab",
+    "aster_risk:silver_slab",
+    "aster_risk:lunar_slab",
+    "aster_risk:eclipsestone_slab",
+    "aster_risk:polished_eclipsestone_slab",
+    "aster_risk:eclipsestone_bricks_slab",
+    "aster_risk:eclipsestone_tiles_slab",
+    "aster_risk:lunarstone_slab",
+    "aster_risk:polished_lunarstone_slab",
+    "aster_risk:lunarstone_bricks_slab",
+    "aster_risk:lunarstone_tiles_slab",
+    "aster_risk:starfall_sandstone_slab",
+    "aster_risk:cut_starfall_sandstone_slab",
+    "aster_risk:smooth_starfall_sandstone_slab"
+  ]
+}

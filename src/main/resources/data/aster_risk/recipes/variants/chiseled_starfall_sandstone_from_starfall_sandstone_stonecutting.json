@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "aster_risk:starfall_sandstone"
+  },
+  "result": "aster_risk:chiseled_starfall_sandstone",
+  "count": 1
+}

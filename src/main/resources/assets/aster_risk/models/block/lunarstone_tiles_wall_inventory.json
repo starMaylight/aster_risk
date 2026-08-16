@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/wall_inventory",
+  "textures": {
+    "wall": "aster_risk:block/lunar_stone_tiles"
+  }
+}

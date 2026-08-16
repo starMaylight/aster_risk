@@ -4,6 +4,9 @@
     "aster_risk:meteorite_ore",
     "aster_risk:moonstone_ore",
     "aster_risk:eclipse_altar",
-    "aster_risk:stellar_spire_core"
+    "aster_risk:stellar_spire_core",
+    "aster_risk:meteorite_stairs",
+    "aster_risk:meteorite_slab",
+    "aster_risk:meteorite_wall"
   ]
 }

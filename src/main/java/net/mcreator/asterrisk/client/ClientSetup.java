@@ -11,6 +11,7 @@ import net.mcreator.asterrisk.models.EclipseMonarchModel;
 import net.mcreator.asterrisk.models.StarDevourerModel;
 import net.mcreator.asterrisk.models.SunIncarnateModel;
 import net.mcreator.asterrisk.client.renderer.LunarInfuserRenderer;
+import net.mcreator.asterrisk.client.renderer.ManaBatteryRenderer;
 import net.mcreator.asterrisk.client.renderer.RitualPedestalRenderer;
 import net.mcreator.asterrisk.client.renderer.StarAnvilRenderer;
 import net.mcreator.asterrisk.client.renderer.AlchemicalCauldronRenderer;
@@ -35,6 +36,12 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.blockentity.HangingSignRenderer;
+import net.minecraft.client.renderer.blockentity.SignRenderer;
+import net.mcreator.asterrisk.registry.ModBlocks;
 
 @Mod.EventBusSubscriber(modid = AsterRiskMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientSetup {
@@ -45,6 +52,9 @@ public class ClientSetup {
         event.registerBlockEntityRenderer(ModBlockEntities.RITUAL_PEDESTAL.get(), RitualPedestalRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.LUNAR_INFUSER.get(), LunarInfuserRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.STAR_ANVIL.get(), StarAnvilRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.MANA_BATTERY.get(), ManaBatteryRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.LUNAR_SIGN.get(), SignRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.LUNAR_HANGING_SIGN.get(), HangingSignRenderer::new);
         
         // 新システムのBlockEntityレンダラー
         event.registerBlockEntityRenderer(ModBlockEntities.ALCHEMICAL_CAULDRON.get(), AlchemicalCauldronRenderer::new);
@@ -75,6 +85,15 @@ public class ClientSetup {
     }
     
     @SubscribeEvent
+    public static void clientSetup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> {
+            // ドア・トラップドアは透過部分があるためカットアウトで描画する
+            ItemBlockRenderTypes.setRenderLayer(ModBlocks.LUNAR_DOOR.get(), RenderType.cutout());
+            ItemBlockRenderTypes.setRenderLayer(ModBlocks.LUNAR_TRAPDOOR.get(), RenderType.cutout());
+        });
+    }
+
+    @SubscribeEvent
     public static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         // 友好Mob
         event.registerLayerDefinition(MoonRabbitModel.LAYER_LOCATION, MoonRabbitModel::createBodyLayer);
@@ -86,6 +105,10 @@ public class ClientSetup {
         event.registerLayerDefinition(VoidWalkerModel.LAYER_LOCATION, VoidWalkerModel::createBodyLayer);
         event.registerLayerDefinition(CorruptedGolemModel.LAYER_LOCATION, CorruptedGolemModel::createBodyLayer);
         
+        // 看板のモデルレイヤーはバニラのLayerDefinitionsが
+        // WoodType.values()を走査して自動登録するため、ここでは登録しない
+        // （登録するとキー重複でIllegalArgumentExceptionになる）
+
         // ボス
         event.registerLayerDefinition(EclipseMonarchModel.LAYER_LOCATION, EclipseMonarchModel::createBodyLayer);
         event.registerLayerDefinition(StarDevourerModel.LAYER_LOCATION, StarDevourerModel::createBodyLayer);

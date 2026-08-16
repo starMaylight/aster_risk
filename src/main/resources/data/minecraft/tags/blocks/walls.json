@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "aster_risk:meteorite_wall",
+    "aster_risk:silver_wall",
+    "aster_risk:eclipsestone_wall",
+    "aster_risk:polished_eclipsestone_wall",
+    "aster_risk:eclipsestone_bricks_wall",
+    "aster_risk:eclipsestone_tiles_wall",
+    "aster_risk:lunarstone_wall",
+    "aster_risk:polished_lunarstone_wall",
+    "aster_risk:lunarstone_bricks_wall",
+    "aster_risk:lunarstone_tiles_wall",
+    "aster_risk:starfall_sandstone_wall"
+  ]
+}

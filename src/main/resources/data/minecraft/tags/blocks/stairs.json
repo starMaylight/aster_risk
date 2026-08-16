@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "aster_risk:meteorite_stairs",
+    "aster_risk:silver_stairs",
+    "aster_risk:lunar_stairs",
+    "aster_risk:eclipsestone_stairs",
+    "aster_risk:polished_eclipsestone_stairs",
+    "aster_risk:eclipsestone_bricks_stairs",
+    "aster_risk:eclipsestone_tiles_stairs",
+    "aster_risk:lunarstone_stairs",
+    "aster_risk:polished_lunarstone_stairs",
+    "aster_risk:lunarstone_bricks_stairs",
+    "aster_risk:lunarstone_tiles_stairs",
+    "aster_risk:starfall_sandstone_stairs",
+    "aster_risk:smooth_starfall_sandstone_stairs"
+  ]
+}

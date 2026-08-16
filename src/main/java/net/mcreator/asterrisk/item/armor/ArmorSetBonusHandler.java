@@ -50,8 +50,20 @@ public class ArmorSetBonusHandler {
     private static final float SILVER_UNDEAD_DAMAGE_BONUS = 0.25f; // 25%追加ダメージ
 
     // 虚空セット: ダメージ無効化
-    private static final float VOID_NEGATE_CHANCE = 0.10f; // 10%無効化
+    private static final float VOID_NEGATE_CHANCE = 0.10f; // 1部位あたり10%無効化
     private static final int VOID_PHASE_SHIFT_TICKS = 20; // 1秒間の無敵
+    private static final int VOID_FULL_SET_PIECES = 4;
+
+    // === 星霊セット: 星セット効果の強化版 ===
+    private static final float STELLAR_ENDGAME_SET_BONUS_MAX_MANA = 100f; // 星の+50を倍に
+    public static final float STELLAR_ENDGAME_SPELL_COST_REDUCTION = 0.6f; // 40%軽減（星は20%）
+
+    // === 蝕セット: 隕鉄セット効果の強化版 ===
+    private static final float ECLIPSE_SET_BONUS_MAX_MANA = 30f; // 隕鉄の+15を倍に
+    private static final float ECLIPSE_HIT_MANA_RESTORE = 6f;    // 隕鉄の+3を倍に
+
+    // 星霊/蝕セットに追加で乗る虚空セット効果の強さ
+    private static final float VOID_CROSS_SET_RATIO = 0.25f;
 
     // 前回のセット装備状態を保持（プレイヤーごと）
     private static final Map<UUID, ArmorSetType> previousSetState = new ConcurrentHashMap<>();
@@ -64,7 +76,9 @@ public class ArmorSetBonusHandler {
         STELLAR(STELLAR_SET_BONUS_MAX_MANA),
         METEORITE(METEORITE_SET_BONUS_MAX_MANA),
         SILVER(0),
-        VOID(0);
+        VOID(0),
+        STELLAR_ENDGAME(STELLAR_ENDGAME_SET_BONUS_MAX_MANA),
+        ECLIPSE(ECLIPSE_SET_BONUS_MAX_MANA);
         
         public final float maxManaBonus;
         
@@ -133,10 +147,15 @@ public class ArmorSetBonusHandler {
         
         Player player = event.player;
         if (player.level().isClientSide()) return;
-        
-        // 1秒ごとにチェック（負荷軽減）
+
+        // 装備中の防具にだけ乗る継続効果。着用スロットしか見ないので、
+        // インベントリに入れているだけでは発動しない
+        StellarEndgameArmorItem.applyEquippedEffects(player);
+        EclipseArmorItem.applyEquippedEffects(player);
+
+        // 以降は負荷軽減のため1秒ごと
         if (player.tickCount % 20 != 0) return;
-        
+
         UUID playerId = player.getUUID();
         ArmorSetType currentSet = getCurrentArmorSet(player);
         ArmorSetType previousSet = previousSetState.get(playerId);
@@ -200,6 +219,11 @@ public class ArmorSetBonusHandler {
                 ManaUtils.addMana(player, METEORITE_HIT_MANA_RESTORE);
             }
 
+            // 蝕セット: 隕鉄セット効果の強化版（攻撃時マナ回復が2倍）
+            if (EclipseArmorItem.hasFullSet(player)) {
+                ManaUtils.addMana(player, ECLIPSE_HIT_MANA_RESTORE);
+            }
+
             // 銀セット: アンデッド特効
             if (hasSilverPiece(player) && event.getEntity().getMobType() == MobType.UNDEAD) {
                 int pieces = countSilverPieces(player);
@@ -217,39 +241,47 @@ public class ArmorSetBonusHandler {
         if (!(event.getEntity() instanceof Player player)) return;
         if (player.level().isClientSide()) return;
 
-        // 虚空セット: ダメージ無効化
+        // 虚空セット効果。星霊/蝕のフルセットも同じ効果を25%の強さで得る。
+        // 防具スロットは共有なので、虚空の部位と星霊/蝕のフルセットは同時に成立しない
+        float negateChance;
+        boolean canPhaseShift;
         if (hasVoidPiece(player)) {
-            int pieces = countVoidPieces(player);
-            float negateChance = VOID_NEGATE_CHANCE * pieces;
-            
-            if (random.nextFloat() < negateChance) {
-                event.setCanceled(true);
-                
-                // エフェクト
-                if (player.level() instanceof ServerLevel serverLevel) {
-                    serverLevel.sendParticles(ParticleTypes.PORTAL,
-                        player.getX(), player.getY() + 1, player.getZ(),
-                        20, 0.5, 0.5, 0.5, 0.1);
-                }
-                return;
+            negateChance = VOID_NEGATE_CHANCE * countVoidPieces(player);
+            canPhaseShift = hasFullVoidSet(player);
+        } else if (StellarEndgameArmorItem.hasFullSet(player) || EclipseArmorItem.hasFullSet(player)) {
+            negateChance = VOID_NEGATE_CHANCE * VOID_FULL_SET_PIECES * VOID_CROSS_SET_RATIO;
+            canPhaseShift = random.nextFloat() < VOID_CROSS_SET_RATIO;
+        } else {
+            return;
+        }
+
+        if (random.nextFloat() < negateChance) {
+            event.setCanceled(true);
+
+            // エフェクト
+            if (player.level() instanceof ServerLevel serverLevel) {
+                serverLevel.sendParticles(ParticleTypes.PORTAL,
+                    player.getX(), player.getY() + 1, player.getZ(),
+                    20, 0.5, 0.5, 0.5, 0.1);
             }
+            return;
+        }
 
-            // フルセット: Phase Shift（被ダメージ時に短時間無敵）
-            if (hasFullVoidSet(player)) {
-                UUID playerId = player.getUUID();
-                long currentTime = player.level().getGameTime();
-                Long lastShift = voidPhaseShiftCooldown.get(playerId);
+        // Phase Shift（被ダメージ時に短時間無敵）
+        if (canPhaseShift) {
+            UUID playerId = player.getUUID();
+            long currentTime = player.level().getGameTime();
+            Long lastShift = voidPhaseShiftCooldown.get(playerId);
 
-                // 10秒クールダウン
-                if (lastShift == null || currentTime - lastShift > 200) {
-                    player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, VOID_PHASE_SHIFT_TICKS, 4, true, false, true));
-                    voidPhaseShiftCooldown.put(playerId, currentTime);
+            // 10秒クールダウン
+            if (lastShift == null || currentTime - lastShift > 200) {
+                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, VOID_PHASE_SHIFT_TICKS, 4, true, false, true));
+                voidPhaseShiftCooldown.put(playerId, currentTime);
 
-                    if (player.level() instanceof ServerLevel serverLevel) {
-                        serverLevel.sendParticles(ParticleTypes.REVERSE_PORTAL,
-                            player.getX(), player.getY() + 1, player.getZ(),
-                            30, 0.5, 1, 0.5, 0.05);
-                    }
+                if (player.level() instanceof ServerLevel serverLevel) {
+                    serverLevel.sendParticles(ParticleTypes.REVERSE_PORTAL,
+                        player.getX(), player.getY() + 1, player.getZ(),
+                        30, 0.5, 1, 0.5, 0.05);
                 }
             }
         }
@@ -259,7 +291,12 @@ public class ArmorSetBonusHandler {
      * 現在装備しているセットを取得
      */
     public static ArmorSetType getCurrentArmorSet(Player player) {
-        if (LunarArmorItem.hasFullSet(player)) {
+        // 最終装備を先に判定する
+        if (StellarEndgameArmorItem.hasFullSet(player)) {
+            return ArmorSetType.STELLAR_ENDGAME;
+        } else if (EclipseArmorItem.hasFullSet(player)) {
+            return ArmorSetType.ECLIPSE;
+        } else if (LunarArmorItem.hasFullSet(player)) {
             return ArmorSetType.LUNAR;
         } else if (StellarArmorItem.hasFullSet(player)) {
             return ArmorSetType.STELLAR;
@@ -329,8 +366,12 @@ public class ArmorSetBonusHandler {
 
     /**
      * 星屑セット装備時の魔法コスト倍率を取得
+     * 星霊セットは星セット効果の強化版として、より大きく軽減する
      */
     public static float getSpellCostMultiplier(Player player) {
+        if (StellarEndgameArmorItem.hasFullSet(player)) {
+            return STELLAR_ENDGAME_SPELL_COST_REDUCTION;
+        }
         if (StellarArmorItem.hasFullSet(player)) {
             return STELLAR_SPELL_COST_REDUCTION;
         }

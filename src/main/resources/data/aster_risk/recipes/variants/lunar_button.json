@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "aster_risk:lunarplanks"
+    }
+  ],
+  "result": {
+    "item": "aster_risk:lunar_button"
+  }
+}

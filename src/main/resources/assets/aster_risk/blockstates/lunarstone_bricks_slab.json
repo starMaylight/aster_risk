@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "aster_risk:block/lunarstone_bricks_slab"
+    },
+    "type=top": {
+      "model": "aster_risk:block/lunarstone_bricks_slab_top"
+    },
+    "type=double": {
+      "model": "aster_risk:block/lunarstone_bricks"
+    }
+  }
+}

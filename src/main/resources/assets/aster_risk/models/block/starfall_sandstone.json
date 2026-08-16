@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "aster_risk:block/starfall_sandstone_top",
+    "bottom": "aster_risk:block/starfall_sandstone_bottom",
+    "side": "aster_risk:block/starfall_sandstone",
+    "particle": "aster_risk:block/starfall_sandstone"
+  }
+}

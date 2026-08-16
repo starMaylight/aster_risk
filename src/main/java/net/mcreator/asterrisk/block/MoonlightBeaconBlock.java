@@ -64,6 +64,8 @@ public class MoonlightBeaconBlock extends BaseEntityBlock {
             TooltipHelper.formatNumber(MoonlightBeaconBlockEntity.MAX_MANA));
         TooltipHelper.addInfo(tooltip, ChatFormatting.GREEN, "tooltip.aster_risk.moonlight_beacon.effects");
         TooltipHelper.addInfo(tooltip, ChatFormatting.YELLOW, "tooltip.aster_risk.moonlight_beacon.full_moon");
+        TooltipHelper.addInfo(tooltip, ChatFormatting.AQUA, "tooltip.aster_risk.moonlight_beacon.glass");
+        TooltipHelper.addInfo(tooltip, ChatFormatting.LIGHT_PURPLE, "tooltip.aster_risk.moonlight_beacon.starry_glass");
         super.appendHoverText(stack, level, tooltip, flag);
     }
 
@@ -105,12 +107,22 @@ public class MoonlightBeaconBlock extends BaseEntityBlock {
             Component status = beacon.isActive()
                 ? Component.translatable("message.aster_risk.moonlight_beacon.active")
                 : Component.translatable("message.aster_risk.moonlight_beacon.inactive");
-            player.displayClientMessage(
-                Component.translatable("message.aster_risk.moonlight_beacon.status",
-                    status, (int)beacon.getMana(), (int)beacon.getMaxMana(),
-                    MoonlightBeaconBlockEntity.EFFECT_RADIUS),
-                true
-            );
+            int glassBonuses = beacon.getGlassBonusCount();
+            if (glassBonuses > 0) {
+                player.displayClientMessage(
+                    Component.translatable("message.aster_risk.moonlight_beacon.status_glass",
+                        status, (int)beacon.getMana(), (int)beacon.getMaxMana(),
+                        MoonlightBeaconBlockEntity.EFFECT_RADIUS, glassBonuses),
+                    true
+                );
+            } else {
+                player.displayClientMessage(
+                    Component.translatable("message.aster_risk.moonlight_beacon.status",
+                        status, (int)beacon.getMana(), (int)beacon.getMaxMana(),
+                        MoonlightBeaconBlockEntity.EFFECT_RADIUS),
+                    true
+                );
+            }
         }
 
         return InteractionResult.CONSUME;

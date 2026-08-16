@@ -47,7 +47,7 @@ import java.util.Random;
  * - Shift+右クリック（素手）: 修理（200マナ）
  * - Shift+右クリック×2（素手）: 強化（500マナ）
  */
-public class StarAnvilBlockEntity extends BlockEntity {
+public class StarAnvilBlockEntity extends BlockEntity implements net.mcreator.asterrisk.block.RedstoneActivatable {
 
     public static final float MAX_MANA = 1500f;
     public static final float RECEIVE_RATE = 40f;
@@ -353,5 +353,33 @@ public class StarAnvilBlockEntity extends BlockEntity {
         super.invalidateCaps();
         manaHandler.invalidate();
         inventoryHandler.invalidate();
+    }
+
+    // ===== レッドストーン起動 =====
+    private boolean redstonePowered = false;
+
+    /** 右クリック時と同じ判定順（損傷していれば修理、そうでなければ強化） */
+    @Override
+    public boolean activateByRedstone() {
+        ItemStack stack = getItem();
+        if (stack.isEmpty()) return false;
+
+        if (stack.isDamaged() && getMana() >= REPAIR_MANA_COST) {
+            if (repairItem()) return true;
+        }
+        if (getMana() >= ENHANCE_MANA_COST) {
+            return enhanceItem();
+        }
+        return false;
+    }
+
+    @Override
+    public boolean wasRedstonePowered() {
+        return redstonePowered;
+    }
+
+    @Override
+    public void setRedstonePowered(boolean powered) {
+        this.redstonePowered = powered;
     }
 }

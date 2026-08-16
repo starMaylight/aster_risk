@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "aster_risk:meteorite_button",
+    "aster_risk:silver_button",
+    "aster_risk:lunar_button",
+    "aster_risk:eclipsestone_button",
+    "aster_risk:lunarstone_button"
+  ]
+}

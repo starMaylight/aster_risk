@@ -1,12 +1,10 @@
 package net.mcreator.asterrisk.item.armor;
 
-import net.mcreator.asterrisk.registry.ModItems;
 import net.mcreator.asterrisk.util.TooltipHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -30,29 +28,43 @@ public class EclipseArmorItem extends ArmorItem {
         super(MATERIAL, type, properties.fireResistant());
     }
     
-    @Override
-    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
-        if (!level.isClientSide() && entity instanceof Player player) {
-            if (hasFullSet(player)) {
-                applyFullSetBonus(player);
+    private static final EquipmentSlot[] ARMOR_SLOTS = {
+        EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+    };
+
+    /**
+     * 装備中のスロットにある部位だけに効果を適用する。
+     *
+     * 以前は inventoryTick から呼んでいたが、Inventory#tick はメインインベントリの
+     * 36スロットしか回さないため、着用中の防具には一度も届かず、逆に「持っているだけ」の
+     * 防具に部位効果が乗っていた。ArmorSetBonusHandler の毎tick処理から呼ぶ。
+     */
+    public static void applyEquippedEffects(Player player) {
+        int pieces = 0;
+        for (EquipmentSlot slot : ARMOR_SLOTS) {
+            if (player.getItemBySlot(slot).getItem() instanceof EclipseArmorItem armor) {
+                armor.applyPieceBonus(player);
+                pieces++;
             }
-            applyPieceBonus(player, this.type);
+        }
+        if (pieces == ARMOR_SLOTS.length) {
+            applyFullSetBonus(player);
         }
     }
-    
-    private boolean hasFullSet(Player player) {
-        ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
-        ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
-        ItemStack legs = player.getItemBySlot(EquipmentSlot.LEGS);
-        ItemStack feet = player.getItemBySlot(EquipmentSlot.FEET);
-        
-        return head.getItem() instanceof EclipseArmorItem &&
-               chest.getItem() instanceof EclipseArmorItem &&
-               legs.getItem() instanceof EclipseArmorItem &&
-               feet.getItem() instanceof EclipseArmorItem;
+
+    /**
+     * 蝕セットをフル装備しているか（着用スロットのみを見る）
+     */
+    public static boolean hasFullSet(Player player) {
+        for (EquipmentSlot slot : ARMOR_SLOTS) {
+            if (!(player.getItemBySlot(slot).getItem() instanceof EclipseArmorItem)) {
+                return false;
+            }
+        }
+        return true;
     }
-    
-    private void applyFullSetBonus(Player player) {
+
+    private static void applyFullSetBonus(Player player) {
         // フルセットボーナス：周囲の敵にデバフ
         if (player.tickCount % 40 == 0) {
             AABB area = player.getBoundingBox().inflate(8.0D);
@@ -69,8 +81,8 @@ public class EclipseArmorItem extends ArmorItem {
         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 40, 1, false, false));
     }
     
-    private void applyPieceBonus(Player player, Type type) {
-        switch (type) {
+    private void applyPieceBonus(Player player) {
+        switch (this.type) {
             case HELMET -> {
                 // 暗視
                 player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 400, 0, false, false));
@@ -100,6 +112,8 @@ public class EclipseArmorItem extends ArmorItem {
             case BOOTS -> TooltipHelper.addStat(tooltip, ChatFormatting.GRAY, "tooltip.aster_risk.eclipse_armor.bonus_boots");
         }
         TooltipHelper.addDescription(tooltip, "tooltip.aster_risk.eclipse_armor.set_bonus");
+        TooltipHelper.addDescription(tooltip, "tooltip.aster_risk.eclipse_armor.set_meteorite");
+        TooltipHelper.addDescription(tooltip, "tooltip.aster_risk.eclipse_armor.set_void");
     }
     
     @Override

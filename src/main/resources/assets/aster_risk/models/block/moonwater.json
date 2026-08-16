@@ -1,5 +1,6 @@
 {
   "textures": {
     "particle": "aster_risk:block/moon_water_still"
-  }
+  },
+  "render_type": "minecraft:translucent"
 }

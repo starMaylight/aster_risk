@@ -8,6 +8,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.HangingSignItem;
+import net.minecraft.world.item.SignItem;
 
 import net.mcreator.asterrisk.item.weapon.StellarScepterItem;
 import net.mcreator.asterrisk.item.weapon.StardustDaggerItem;
@@ -240,6 +242,12 @@ public class ModItems {
 	public static final RegistryObject<Item> MOONSTONE_SHOVEL = REGISTRY.register("moonstone_shovel", () -> new net.mcreator.asterrisk.item.tool.MoonstoneToolItems.MoonstoneShovel(new Item.Properties()));
 	public static final RegistryObject<Item> MOONSTONE_HOE = REGISTRY.register("moonstone_hoe", () -> new net.mcreator.asterrisk.item.tool.MoonstoneToolItems.MoonstoneHoe(new Item.Properties()));
 
+	// 隕鉄のツールセット
+	public static final RegistryObject<Item> METEORITE_PICKAXE = REGISTRY.register("meteorite_pickaxe", () -> new net.mcreator.asterrisk.item.tool.MeteoriteToolItems.MeteoritePickaxe(new Item.Properties()));
+	public static final RegistryObject<Item> METEORITE_AXE = REGISTRY.register("meteorite_axe", () -> new net.mcreator.asterrisk.item.tool.MeteoriteToolItems.MeteoriteAxe(new Item.Properties()));
+	public static final RegistryObject<Item> METEORITE_SHOVEL = REGISTRY.register("meteorite_shovel", () -> new net.mcreator.asterrisk.item.tool.MeteoriteToolItems.MeteoriteShovel(new Item.Properties()));
+	public static final RegistryObject<Item> METEORITE_HOE = REGISTRY.register("meteorite_hoe", () -> new net.mcreator.asterrisk.item.tool.MeteoriteToolItems.MeteoriteHoe(new Item.Properties()));
+
 	// 新武器
 	public static final RegistryObject<Item> PRISMATIC_GREATSWORD = REGISTRY.register("prismatic_greatsword", () -> new net.mcreator.asterrisk.item.weapon.PrismaticGreatswordItem(new Item.Properties()));
 	public static final RegistryObject<Item> SUN_SWORD = REGISTRY.register("sun_sword", () -> new net.mcreator.asterrisk.item.weapon.SunSwordItem(new Item.Properties()));
@@ -257,6 +265,89 @@ public class ModItems {
 	public static final RegistryObject<Item> VOID_CHESTPLATE = REGISTRY.register("void_chestplate", () -> new net.mcreator.asterrisk.item.armor.VoidArmorItem(ArmorItem.Type.CHESTPLATE, new Item.Properties()));
 	public static final RegistryObject<Item> VOID_LEGGINGS = REGISTRY.register("void_leggings", () -> new net.mcreator.asterrisk.item.armor.VoidArmorItem(ArmorItem.Type.LEGGINGS, new Item.Properties()));
 	public static final RegistryObject<Item> VOID_BOOTS = REGISTRY.register("void_boots", () -> new net.mcreator.asterrisk.item.armor.VoidArmorItem(ArmorItem.Type.BOOTS, new Item.Properties()));
+
+
+	// === バリエーション（石材/木材ファミリー） ===
+	public static final RegistryObject<Item> METEORITE_STAIRS = block(ModBlocks.METEORITE_STAIRS);
+	public static final RegistryObject<Item> METEORITE_SLAB = block(ModBlocks.METEORITE_SLAB);
+	public static final RegistryObject<Item> METEORITE_WALL = block(ModBlocks.METEORITE_WALL);
+	public static final RegistryObject<Item> METEORITE_BUTTON = block(ModBlocks.METEORITE_BUTTON);
+	public static final RegistryObject<Item> METEORITE_PRESSURE_PLATE = block(ModBlocks.METEORITE_PRESSURE_PLATE);
+
+	public static final RegistryObject<Item> SILVER_STAIRS = block(ModBlocks.SILVER_STAIRS);
+	public static final RegistryObject<Item> SILVER_SLAB = block(ModBlocks.SILVER_SLAB);
+	public static final RegistryObject<Item> SILVER_WALL = block(ModBlocks.SILVER_WALL);
+	public static final RegistryObject<Item> SILVER_BUTTON = block(ModBlocks.SILVER_BUTTON);
+	public static final RegistryObject<Item> SILVER_PRESSURE_PLATE = block(ModBlocks.SILVER_PRESSURE_PLATE);
+
+	public static final RegistryObject<Item> LUNAR_STAIRS = block(ModBlocks.LUNAR_STAIRS);
+	public static final RegistryObject<Item> LUNAR_SLAB = block(ModBlocks.LUNAR_SLAB);
+	public static final RegistryObject<Item> LUNAR_FENCE = block(ModBlocks.LUNAR_FENCE);
+	public static final RegistryObject<Item> LUNAR_FENCE_GATE = block(ModBlocks.LUNAR_FENCE_GATE);
+	public static final RegistryObject<Item> LUNAR_DOOR = block(ModBlocks.LUNAR_DOOR);
+	public static final RegistryObject<Item> LUNAR_TRAPDOOR = block(ModBlocks.LUNAR_TRAPDOOR);
+	public static final RegistryObject<Item> LUNAR_BUTTON = block(ModBlocks.LUNAR_BUTTON);
+	public static final RegistryObject<Item> LUNAR_PRESSURE_PLATE = block(ModBlocks.LUNAR_PRESSURE_PLATE);
+
+	public static final RegistryObject<Item> LUNAR_SIGN = REGISTRY.register("lunar_sign",
+		() -> new SignItem(new Item.Properties().stacksTo(16),
+			ModBlocks.LUNAR_SIGN.get(), ModBlocks.LUNAR_WALL_SIGN.get()));
+	public static final RegistryObject<Item> LUNAR_HANGING_SIGN = REGISTRY.register("lunar_hanging_sign",
+		() -> new HangingSignItem(ModBlocks.LUNAR_HANGING_SIGN.get(), ModBlocks.LUNAR_WALL_HANGING_SIGN.get(),
+			new Item.Properties().stacksTo(16)));
+
+
+	// === 石材/砂ファミリー ===
+	public static final RegistryObject<Item> POLISHED_ECLIPSESTONE = block(ModBlocks.POLISHED_ECLIPSESTONE);
+	public static final RegistryObject<Item> ECLIPSESTONE_BRICKS = block(ModBlocks.ECLIPSESTONE_BRICKS);
+	public static final RegistryObject<Item> CRACKED_ECLIPSESTONE_BRICKS = block(ModBlocks.CRACKED_ECLIPSESTONE_BRICKS);
+	public static final RegistryObject<Item> ECLIPSESTONE_TILES = block(ModBlocks.ECLIPSESTONE_TILES);
+	public static final RegistryObject<Item> CRACKED_ECLIPSESTONE_TILES = block(ModBlocks.CRACKED_ECLIPSESTONE_TILES);
+	public static final RegistryObject<Item> CHISELED_ECLIPSESTONE = block(ModBlocks.CHISELED_ECLIPSESTONE);
+	public static final RegistryObject<Item> ECLIPSESTONE_STAIRS = block(ModBlocks.ECLIPSESTONE_STAIRS);
+	public static final RegistryObject<Item> ECLIPSESTONE_SLAB = block(ModBlocks.ECLIPSESTONE_SLAB);
+	public static final RegistryObject<Item> ECLIPSESTONE_WALL = block(ModBlocks.ECLIPSESTONE_WALL);
+	public static final RegistryObject<Item> POLISHED_ECLIPSESTONE_STAIRS = block(ModBlocks.POLISHED_ECLIPSESTONE_STAIRS);
+	public static final RegistryObject<Item> POLISHED_ECLIPSESTONE_SLAB = block(ModBlocks.POLISHED_ECLIPSESTONE_SLAB);
+	public static final RegistryObject<Item> POLISHED_ECLIPSESTONE_WALL = block(ModBlocks.POLISHED_ECLIPSESTONE_WALL);
+	public static final RegistryObject<Item> ECLIPSESTONE_BRICKS_STAIRS = block(ModBlocks.ECLIPSESTONE_BRICKS_STAIRS);
+	public static final RegistryObject<Item> ECLIPSESTONE_BRICKS_SLAB = block(ModBlocks.ECLIPSESTONE_BRICKS_SLAB);
+	public static final RegistryObject<Item> ECLIPSESTONE_BRICKS_WALL = block(ModBlocks.ECLIPSESTONE_BRICKS_WALL);
+	public static final RegistryObject<Item> ECLIPSESTONE_TILES_STAIRS = block(ModBlocks.ECLIPSESTONE_TILES_STAIRS);
+	public static final RegistryObject<Item> ECLIPSESTONE_TILES_SLAB = block(ModBlocks.ECLIPSESTONE_TILES_SLAB);
+	public static final RegistryObject<Item> ECLIPSESTONE_TILES_WALL = block(ModBlocks.ECLIPSESTONE_TILES_WALL);
+	public static final RegistryObject<Item> ECLIPSESTONE_BUTTON = block(ModBlocks.ECLIPSESTONE_BUTTON);
+	public static final RegistryObject<Item> ECLIPSESTONE_PRESSURE_PLATE = block(ModBlocks.ECLIPSESTONE_PRESSURE_PLATE);
+	public static final RegistryObject<Item> POLISHED_LUNARSTONE = block(ModBlocks.POLISHED_LUNARSTONE);
+	public static final RegistryObject<Item> LUNARSTONE_BRICKS = block(ModBlocks.LUNARSTONE_BRICKS);
+	public static final RegistryObject<Item> CRACKED_LUNARSTONE_BRICKS = block(ModBlocks.CRACKED_LUNARSTONE_BRICKS);
+	public static final RegistryObject<Item> LUNARSTONE_TILES = block(ModBlocks.LUNARSTONE_TILES);
+	public static final RegistryObject<Item> CRACKED_LUNARSTONE_TILES = block(ModBlocks.CRACKED_LUNARSTONE_TILES);
+	public static final RegistryObject<Item> CHISELED_LUNARSTONE = block(ModBlocks.CHISELED_LUNARSTONE);
+	public static final RegistryObject<Item> LUNARSTONE_STAIRS = block(ModBlocks.LUNARSTONE_STAIRS);
+	public static final RegistryObject<Item> LUNARSTONE_SLAB = block(ModBlocks.LUNARSTONE_SLAB);
+	public static final RegistryObject<Item> LUNARSTONE_WALL = block(ModBlocks.LUNARSTONE_WALL);
+	public static final RegistryObject<Item> POLISHED_LUNARSTONE_STAIRS = block(ModBlocks.POLISHED_LUNARSTONE_STAIRS);
+	public static final RegistryObject<Item> POLISHED_LUNARSTONE_SLAB = block(ModBlocks.POLISHED_LUNARSTONE_SLAB);
+	public static final RegistryObject<Item> POLISHED_LUNARSTONE_WALL = block(ModBlocks.POLISHED_LUNARSTONE_WALL);
+	public static final RegistryObject<Item> LUNARSTONE_BRICKS_STAIRS = block(ModBlocks.LUNARSTONE_BRICKS_STAIRS);
+	public static final RegistryObject<Item> LUNARSTONE_BRICKS_SLAB = block(ModBlocks.LUNARSTONE_BRICKS_SLAB);
+	public static final RegistryObject<Item> LUNARSTONE_BRICKS_WALL = block(ModBlocks.LUNARSTONE_BRICKS_WALL);
+	public static final RegistryObject<Item> LUNARSTONE_TILES_STAIRS = block(ModBlocks.LUNARSTONE_TILES_STAIRS);
+	public static final RegistryObject<Item> LUNARSTONE_TILES_SLAB = block(ModBlocks.LUNARSTONE_TILES_SLAB);
+	public static final RegistryObject<Item> LUNARSTONE_TILES_WALL = block(ModBlocks.LUNARSTONE_TILES_WALL);
+	public static final RegistryObject<Item> LUNARSTONE_BUTTON = block(ModBlocks.LUNARSTONE_BUTTON);
+	public static final RegistryObject<Item> LUNARSTONE_PRESSURE_PLATE = block(ModBlocks.LUNARSTONE_PRESSURE_PLATE);
+	public static final RegistryObject<Item> STARFALL_SANDSTONE = block(ModBlocks.STARFALL_SANDSTONE);
+	public static final RegistryObject<Item> CHISELED_STARFALL_SANDSTONE = block(ModBlocks.CHISELED_STARFALL_SANDSTONE);
+	public static final RegistryObject<Item> CUT_STARFALL_SANDSTONE = block(ModBlocks.CUT_STARFALL_SANDSTONE);
+	public static final RegistryObject<Item> SMOOTH_STARFALL_SANDSTONE = block(ModBlocks.SMOOTH_STARFALL_SANDSTONE);
+	public static final RegistryObject<Item> STARFALL_SANDSTONE_STAIRS = block(ModBlocks.STARFALL_SANDSTONE_STAIRS);
+	public static final RegistryObject<Item> STARFALL_SANDSTONE_SLAB = block(ModBlocks.STARFALL_SANDSTONE_SLAB);
+	public static final RegistryObject<Item> STARFALL_SANDSTONE_WALL = block(ModBlocks.STARFALL_SANDSTONE_WALL);
+	public static final RegistryObject<Item> CUT_STARFALL_SANDSTONE_SLAB = block(ModBlocks.CUT_STARFALL_SANDSTONE_SLAB);
+	public static final RegistryObject<Item> SMOOTH_STARFALL_SANDSTONE_STAIRS = block(ModBlocks.SMOOTH_STARFALL_SANDSTONE_STAIRS);
+	public static final RegistryObject<Item> SMOOTH_STARFALL_SANDSTONE_SLAB = block(ModBlocks.SMOOTH_STARFALL_SANDSTONE_SLAB);
 
 	private static RegistryObject<Item> block(RegistryObject<Block> block) {
 		return block(block, new Item.Properties());

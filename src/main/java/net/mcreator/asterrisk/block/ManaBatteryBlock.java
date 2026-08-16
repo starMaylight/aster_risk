@@ -4,6 +4,7 @@ import net.mcreator.asterrisk.block.entity.ManaBatteryBlockEntity;
 import net.mcreator.asterrisk.util.TooltipHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -72,25 +73,25 @@ public class ManaBatteryBlock extends BaseEntityBlock {
         if (!level.isClientSide()) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof ManaBatteryBlockEntity battery) {
+                // クリックした面を対象にする
+                Direction side = hit.getDirection();
+
                 if (player.isShiftKeyDown()) {
-                    // Shift+右クリック: モード切替
-                    battery.cycleMode();
+                    // Shift+右クリック: クリックした面のモードを切替
+                    battery.cycleMode(side);
                     player.displayClientMessage(
-                        Component.translatable("message.aster_risk.mana_battery.mode").withStyle(ChatFormatting.GRAY)
-                            .append(battery.getModeDisplayName()),
+                        Component.translatable("message.aster_risk.mana_battery.side_mode",
+                            ManaBatteryBlockEntity.getSideDisplayName(side),
+                            battery.getModeDisplayName(side)).withStyle(ChatFormatting.GRAY),
                         true
                     );
                 } else {
-                    // 右クリック: マナ量表示
+                    // 右クリック: マナ量とこの面のモードを表示
                     float mana = battery.getMana();
                     float maxMana = battery.getMaxMana();
                     int percent = (int) ((mana / maxMana) * 100);
 
-                    String modeColor = switch (battery.getMode()) {
-                        case INPUT_ONLY -> "§a";
-                        case OUTPUT_ONLY -> "§c";
-                        case BIDIRECTIONAL -> "§b";
-                    };
+                    String modeColor = ManaBatteryBlockEntity.getModeColor(battery.getMode(side));
 
                     player.displayClientMessage(
                         Component.translatable("message.aster_risk.mana_battery.status",
@@ -114,7 +115,7 @@ public class ManaBatteryBlock extends BaseEntityBlock {
             TooltipHelper.formatNumber(ManaBatteryBlockEntity.TRANSFER_RATE));
         TooltipHelper.addBlank(tooltip);
         TooltipHelper.addInfo(tooltip, ChatFormatting.GRAY, "tooltip.aster_risk.mana_battery.use_view");
-        TooltipHelper.addInfo(tooltip, ChatFormatting.GRAY, "tooltip.aster_risk.mana_battery.use_mode");
+        TooltipHelper.addInfo(tooltip, ChatFormatting.GRAY, "tooltip.aster_risk.mana_battery.per_side");
         TooltipHelper.addInfo(tooltip, ChatFormatting.GRAY, "tooltip.aster_risk.mana_battery.modes");
     }
 }

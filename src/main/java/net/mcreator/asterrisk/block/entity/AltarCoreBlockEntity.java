@@ -34,7 +34,7 @@ import java.util.*;
  * 周囲の台座を検出し、儀式を実行する
  * オベリスクとリンクして特殊エネルギーを使用可能
  */
-public class AltarCoreBlockEntity extends BlockEntity {
+public class AltarCoreBlockEntity extends BlockEntity implements net.mcreator.asterrisk.block.RedstoneActivatable {
 
     // マナ設定 - 高コストレシピ対応のため増加
     public static final float MAX_MANA = 5000f;
@@ -297,16 +297,21 @@ public class AltarCoreBlockEntity extends BlockEntity {
     /**
      * 儀式を開始
      */
-    public boolean startRitual(Player player) {
+    /** プレイヤーが居ない場合（レッドストーン起動）はメッセージを出さない */
+    private static void notify(@Nullable Player player, net.minecraft.network.chat.Component msg, boolean actionBar) {
+        if (player != null) player.displayClientMessage(msg, actionBar);
+    }
+
+    public boolean startRitual(@Nullable Player player) {
         if (level == null || level.isClientSide()) return false;
         if (ritualInProgress) {
-            player.displayClientMessage(Component.translatable("message.aster_risk.altar_core.ritual_already"), true);
+            notify(player, Component.translatable("message.aster_risk.altar_core.ritual_already"), true);
             return false;
         }
 
         List<RitualPedestalBlockEntity> pedestalsWithItems = findPedestalsWithItems();
         if (pedestalsWithItems.isEmpty()) {
-            player.displayClientMessage(Component.translatable("message.aster_risk.altar_core.no_items"), true);
+            notify(player, Component.translatable("message.aster_risk.altar_core.no_items"), true);
             return false;
         }
 
@@ -315,13 +320,13 @@ public class AltarCoreBlockEntity extends BlockEntity {
         RitualRecipe recipe = RitualRecipeManager.findRecipe(level, ingredients);
 
         if (recipe == null) {
-            player.displayClientMessage(Component.translatable("message.aster_risk.altar_core.invalid_combination"), true);
+            notify(player, Component.translatable("message.aster_risk.altar_core.invalid_combination"), true);
             return false;
         }
 
         // マナチェック
         if (manaStorage.getMana() < recipe.getManaCost()) {
-            player.displayClientMessage(
+            notify(player, 
                 Component.translatable("message.aster_risk.altar_core.not_enough_mana",
                     (int)recipe.getManaCost(), (int)manaStorage.getMana()),
                 true
@@ -339,7 +344,7 @@ public class AltarCoreBlockEntity extends BlockEntity {
                     String name = missing.get(i).getName();
                     missingStr.append(name.substring(0, 1).toUpperCase()).append(name.substring(1));
                 }
-                player.displayClientMessage(
+                notify(player, 
                     Component.translatable("message.aster_risk.altar_core.missing_obelisks", missingStr.toString()),
                     true
                 );
@@ -357,7 +362,7 @@ public class AltarCoreBlockEntity extends BlockEntity {
                     if (have < entry.getValue()) {
                         String typeName = entry.getKey().getName();
                         typeName = typeName.substring(0, 1).toUpperCase() + typeName.substring(1);
-                        player.displayClientMessage(
+                        notify(player, 
                             Component.translatable("message.aster_risk.altar_core.not_enough_energy",
                                 typeName, entry.getValue(), have),
                             true
@@ -372,7 +377,7 @@ public class AltarCoreBlockEntity extends BlockEntity {
         ritualInProgress = true;
         ritualProgress = 0;
         currentRecipe = recipe;
-        player.displayClientMessage(Component.translatable("message.aster_risk.altar_core.ritual_started"), true);
+        notify(player, Component.translatable("message.aster_risk.altar_core.ritual_started"), true);
         
         // 開始エフェクト
         if (level instanceof ServerLevel serverLevel) {
@@ -613,5 +618,23 @@ public class AltarCoreBlockEntity extends BlockEntity {
     public void invalidateCaps() {
         super.invalidateCaps();
         manaHandler.invalidate();
+    }
+
+    // ===== レッドストーン起動 =====
+    private boolean redstonePowered = false;
+
+    @Override
+    public boolean activateByRedstone() {
+        return startRitual(null);
+    }
+
+    @Override
+    public boolean wasRedstonePowered() {
+        return redstonePowered;
+    }
+
+    @Override
+    public void setRedstonePowered(boolean powered) {
+        this.redstonePowered = powered;
     }
 }

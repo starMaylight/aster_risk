@@ -27,6 +27,13 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.items.IItemHandler;
+import net.mcreator.asterrisk.util.SimpleSlotItemHandler;
+
+import javax.annotation.Nonnull;
 
 import javax.annotation.Nullable;
 import java.util.*;
@@ -43,7 +50,7 @@ import java.util.*;
  * 
  * パターンはPatternManagerからデータ駆動で読み込まれる
  */
-public class CelestialEnchantingTableBlockEntity extends BlockEntity {
+public class CelestialEnchantingTableBlockEntity extends BlockEntity implements net.mcreator.asterrisk.block.RedstoneActivatable, net.mcreator.asterrisk.mana.IManaReceiver {
     
     // 四隅のピラー位置（EnchantTable基準）
     public static final BlockPos[] PILLAR_BASES = {
@@ -54,12 +61,25 @@ public class CelestialEnchantingTableBlockEntity extends BlockEntity {
     };
     
     private ItemStack heldItem = ItemStack.EMPTY;
+
     private float storedMana = 0;
     private static final float MAX_MANA = Integer.MAX_VALUE; // 専用エンチャントの指数コスト対応
     
     private boolean isStructureValid = false;
     private boolean isEnchanting = false;
     private int enchantProgress = 0;
+
+    /** 自動化用: 対象アイテムスロット（エンチャント中はロック） */
+    private final LazyOptional<IItemHandler> itemHandlerOpt = LazyOptional.of(() ->
+        new SimpleSlotItemHandler(
+            () -> heldItem,
+            stack -> { heldItem = stack; },
+            stack -> true,
+            () -> isEnchanting,
+            () -> {
+                setChanged();
+                if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+            }));
     private static final int ENCHANT_TIME = 100;
     
     @Nullable
@@ -220,18 +240,23 @@ public class CelestialEnchantingTableBlockEntity extends BlockEntity {
     /**
      * Shift+クリックでエンチャント開始
      */
-    public boolean tryStartEnchanting(Player player) {
+    /** プレイヤーが居ない場合（レッドストーン起動）はメッセージを出さない */
+    private static void notify(@Nullable Player player, Component msg, boolean actionBar) {
+        if (player != null) player.displayClientMessage(msg, actionBar);
+    }
+
+    public boolean tryStartEnchanting(@Nullable Player player) {
         if (level == null || level.isClientSide || isEnchanting) return false;
         if (heldItem.isEmpty()) {
-            player.displayClientMessage(Component.translatable("message.aster_risk.celestial.no_item"), true);
+            notify(player, Component.translatable("message.aster_risk.celestial.no_item"), true);
             return false;
         }
         if (!isStructureValid) {
-            player.displayClientMessage(Component.translatable("message.aster_risk.celestial.pillar_incomplete", debugPillarInfo), true);
+            notify(player, Component.translatable("message.aster_risk.celestial.pillar_incomplete", debugPillarInfo), true);
             return false;
         }
         if (currentPattern.isEmpty()) {
-            player.displayClientMessage(Component.translatable("message.aster_risk.celestial.no_pattern"), true);
+            notify(player, Component.translatable("message.aster_risk.celestial.no_pattern"), true);
             return false;
         }
         
@@ -242,7 +267,7 @@ public class CelestialEnchantingTableBlockEntity extends BlockEntity {
             int cost = manager.calculateCost(exclusiveData, heldItem);
             
             if (storedMana < cost) {
-                player.displayClientMessage(
+                notify(player, 
                     Component.translatable("message.aster_risk.celestial.not_enough_mana", cost, (int)storedMana),
                     true
                 );
@@ -259,7 +284,7 @@ public class CelestialEnchantingTableBlockEntity extends BlockEntity {
             int newLevel = currentLevel + 1;
             
             level.playSound(null, worldPosition, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 1.0f, 1.0f);
-            player.displayClientMessage(Component.translatable("message.aster_risk.celestial.enchanting",
+            notify(player, Component.translatable("message.aster_risk.celestial.enchanting",
                 exclusiveData.enchantment.getDescriptionId(), newLevel, cost), true);
             return true;
         }
@@ -267,12 +292,12 @@ public class CelestialEnchantingTableBlockEntity extends BlockEntity {
         // 通常レシピ検索
         CelestialEnchantRecipe recipe = CelestialEnchantRecipeManager.findRecipe(currentPattern, heldItem);
         if (recipe == null) {
-            player.displayClientMessage(Component.translatable("message.aster_risk.celestial.no_recipe"), true);
+            notify(player, Component.translatable("message.aster_risk.celestial.no_recipe"), true);
             return false;
         }
 
         if (storedMana < recipe.getMoonlightCost()) {
-            player.displayClientMessage(
+            notify(player, 
                 Component.translatable("message.aster_risk.celestial.not_enough_mana", recipe.getMoonlightCost(), (int)storedMana),
                 true
             );
@@ -286,7 +311,7 @@ public class CelestialEnchantingTableBlockEntity extends BlockEntity {
         enchantProgress = 0;
         
         level.playSound(null, worldPosition, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 1.0f, 1.0f);
-        player.displayClientMessage(Component.translatable("message.aster_risk.celestial.started"), true);
+        notify(player, Component.translatable("message.aster_risk.celestial.started"), true);
         return true;
     }
     
@@ -381,6 +406,12 @@ public class CelestialEnchantingTableBlockEntity extends BlockEntity {
     
     // Getters
     public float getStoredMana() { return storedMana; }
+
+    @Override
+    public float getMana() { return storedMana; }
+
+    @Override
+    public boolean canReceiveMana() { return storedMana < MAX_MANA; }
     public float getMaxMana() { return MAX_MANA; }
     public float getStoredMoonlight() { return storedMana; }
     public float getMaxMoonlight() { return MAX_MANA; }
@@ -434,5 +465,38 @@ public class CelestialEnchantingTableBlockEntity extends BlockEntity {
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Nonnull
+    @Override
+    public <T> LazyOptional<T> getCapability(@Nonnull Capability<T> cap, @Nullable net.minecraft.core.Direction side) {
+        if (cap == ForgeCapabilities.ITEM_HANDLER) {
+            return itemHandlerOpt.cast();
+        }
+        return super.getCapability(cap, side);
+    }
+
+    @Override
+    public void invalidateCaps() {
+        super.invalidateCaps();
+        itemHandlerOpt.invalidate();
+    }
+
+    // ===== レッドストーン起動 =====
+    private boolean redstonePowered = false;
+
+    @Override
+    public boolean activateByRedstone() {
+        return tryStartEnchanting(null);
+    }
+
+    @Override
+    public boolean wasRedstonePowered() {
+        return redstonePowered;
+    }
+
+    @Override
+    public void setRedstonePowered(boolean powered) {
+        this.redstonePowered = powered;
     }
 }

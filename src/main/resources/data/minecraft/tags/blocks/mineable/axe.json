@@ -2,6 +2,18 @@
   "replace": false,
   "values": [
     "aster_risk:lunarlog",
-    "aster_risk:lunarplanks"
+    "aster_risk:lunarplanks",
+    "aster_risk:lunar_stairs",
+    "aster_risk:lunar_slab",
+    "aster_risk:lunar_fence",
+    "aster_risk:lunar_fence_gate",
+    "aster_risk:lunar_door",
+    "aster_risk:lunar_trapdoor",
+    "aster_risk:lunar_button",
+    "aster_risk:lunar_pressure_plate",
+    "aster_risk:lunar_sign",
+    "aster_risk:lunar_wall_sign",
+    "aster_risk:lunar_hanging_sign",
+    "aster_risk:lunar_wall_hanging_sign"
   ]
 }

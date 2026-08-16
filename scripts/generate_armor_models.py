@@ -1,16 +1,25 @@
 """
 Aster Risk - Armor Model Texture Generator
 
-Uses the vanilla iron armor (64x32) as a base template and recolors it
-for each material set using palette remapping. This produces proper
-armor model textures that wrap onto the player model.
+Recolours the vanilla iron armour sheets (64x32) into each material set.
+
+The previous version bucketed the source luminance into exactly four flat
+tiers, which threw away vanilla's shading: every face ended up as a flat fill
+ringed by the darkest tier, so the worn armour read as a stack of outlined
+boxes instead of plate wrapped around the body. It now maps luminance through
+a smooth ramp built from the same four palette colours, so the vanilla
+shading survives and the worn armour matches the item icons.
+
+Sets listed in ACCENTS additionally get their secondary colour painted onto
+the torso stripe / hem / crown band, mirroring their item icons.
 
 Run from project root:
   python scripts/generate_armor_models.py
 """
 
-from PIL import Image
 from pathlib import Path
+
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "src" / "main" / "resources" / "assets" / "aster_risk" / "textures" / "models" / "armor"
@@ -25,6 +34,8 @@ IRON_2 = BEDROCK / "iron_2.png"
 # =============================================================================
 # Color palettes - 4 brightness levels each
 # Format: (highlight, base, shadow, dark)
+# Kept in sync with PALETTES in scripts/generate_textures.py so the worn
+# armour and the inventory icon use the same colours.
 # =============================================================================
 PALETTES = {
     "silver": (
@@ -58,10 +69,10 @@ PALETTES = {
         (95, 65, 25),
     ),
     "stellar_endgame": (
-        (255, 255, 230),
-        (255, 230, 130),
-        (210, 175, 70),
-        (120, 85, 30),
+        (255, 255, 235),
+        (255, 225, 130),
+        (200, 165, 60),
+        (110, 80, 30),
     ),
     "eclipse": (
         (160, 80, 165),
@@ -71,43 +82,87 @@ PALETTES = {
     ),
 }
 
+# Secondary colour, as (highlight, base, shadow, dark)
+ACCENTS = {
+    "stellar": ((225, 205, 255), (150, 105, 205), (100, 65, 150), (55, 30, 90)),
+    "eclipse": ((215, 165, 255), (150, 80, 210), (95, 40, 145), (40, 12, 70)),
+    "stellar_endgame": ((240, 225, 255), (170, 130, 225), (110, 75, 165),
+                        (60, 35, 105)),
+}
 
-def remap_iron_to_palette(iron_img: Image.Image, palette: tuple) -> Image.Image:
-    """
-    Remap the iron armor's grayscale colors to the target palette by
-    bucketing on luminance.
+RAMP_STEPS = 16
 
-    The iron armor uses a small palette of grays. We classify each pixel
-    by brightness and map it to the corresponding palette tier.
-    """
-    H, B, S, D = palette
-    src = iron_img.convert("RGBA")
+
+def build_ramp(palette, steps=RAMP_STEPS):
+    """Interpolate dark -> shadow -> base -> highlight into a smooth ramp."""
+    stops = [palette[3], palette[2], palette[1], palette[0]]
+    ramp = []
+    for i in range(steps):
+        t = i / (steps - 1) * (len(stops) - 1)
+        k = min(int(t), len(stops) - 2)
+        f = t - k
+        ramp.append(tuple(
+            round(stops[k][c] * (1 - f) + stops[k + 1][c] * f) for c in range(3)
+        ))
+    return ramp
+
+
+# =============================================================================
+# Accent regions, in 64x32 texture coordinates.
+#
+# HumanoidModel UV layout: head texOffs(0,0) 8x8x8, body texOffs(16,16) 8x12x4,
+# arm texOffs(40,16) 4x12x4, leg texOffs(0,16) 4x12x4.
+# =============================================================================
+
+ACCENT_RECTS_LAYER1 = [
+    (0, 9, 32, 12),     # crown / circlet band around all four head sides
+    (23, 20, 26, 32),   # torso front stripe
+    (35, 20, 38, 32),   # torso back stripe
+    (16, 29, 40, 32),   # torso hem, all the way round
+    (40, 29, 56, 32),   # sleeve cuffs
+]
+
+ACCENT_RECTS_LAYER2 = [
+    (16, 20, 40, 22),   # belt around the waist
+    (23, 22, 26, 26),   # short front stripe on the skirt
+    (0, 28, 16, 31),    # leg bands
+]
+
+
+def luminance(r, g, b):
+    return r * 0.299 + g * 0.587 + b * 0.114
+
+
+def recolor(src, palette, accent=None, accent_rects=()):
+    """Recolour by mapping source luminance onto the palette ramp."""
+    src = src.convert("RGBA")
     out = Image.new("RGBA", src.size, (0, 0, 0, 0))
-
-    src_px = src.load()
-    out_px = out.load()
+    sp, op = src.load(), out.load()
     w, h = src.size
+
+    lums = [luminance(*sp[x, y][:3])
+            for y in range(h) for x in range(w) if sp[x, y][3] > 0]
+    if not lums:
+        return out
+    lo, hi = min(lums), max(lums)
+    span = max(1.0, hi - lo)
+
+    base_ramp = build_ramp(palette)
+    accent_ramp = build_ramp(accent) if accent else None
+
+    def in_accent(x, y):
+        return any(x1 <= x < x2 and y1 <= y < y2 for x1, y1, x2, y2 in accent_rects)
 
     for y in range(h):
         for x in range(w):
-            r, g, b, a = src_px[x, y]
+            r, g, b, a = sp[x, y]
             if a == 0:
-                continue  # transparent stays transparent
-
-            # Compute luminance
-            lum = (r * 0.299 + g * 0.587 + b * 0.114)
-
-            # Map to palette tier - thresholds tuned for vanilla iron armor
-            if lum >= 200:
-                color = H
-            elif lum >= 160:
-                color = B
-            elif lum >= 110:
-                color = S
-            else:
-                color = D
-
-            out_px[x, y] = (color[0], color[1], color[2], a)
+                continue
+            t = (luminance(r, g, b) - lo) / span
+            idx = min(RAMP_STEPS - 1, max(0, round(t * (RAMP_STEPS - 1))))
+            ramp = accent_ramp if (accent_ramp and in_accent(x, y)) else base_ramp
+            c = ramp[idx]
+            op[x, y] = (c[0], c[1], c[2], a)
 
     return out
 
@@ -121,8 +176,11 @@ def generate_armor_models():
     iron_2 = Image.open(IRON_2)
 
     for name, palette in PALETTES.items():
-        layer1 = remap_iron_to_palette(iron_1, palette)
-        layer2 = remap_iron_to_palette(iron_2, palette)
+        accent = ACCENTS.get(name)
+        layer1 = recolor(iron_1, palette, accent,
+                         ACCENT_RECTS_LAYER1 if accent else ())
+        layer2 = recolor(iron_2, palette, accent,
+                         ACCENT_RECTS_LAYER2 if accent else ())
         layer1.save(OUT_DIR / f"{name}_layer_1.png")
         layer2.save(OUT_DIR / f"{name}_layer_2.png")
         print(f"  -> {name}_layer_1.png + {name}_layer_2.png")

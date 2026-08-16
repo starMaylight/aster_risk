@@ -20,12 +20,12 @@ import javax.annotation.Nullable;
 
 /**
  * マナバッテリーのBlockEntity
- * 大容量マナ貯蔵、モード切替可能（入力/出力/双方向）
+ * 大容量マナ貯蔵。面ごとに転送モード（入力/出力/双方向）を設定できる。
  */
 public class ManaBatteryBlockEntity extends BlockEntity {
 
     // マナ設定
-    public static final float MAX_MANA = 5000f;
+    public static final float MAX_MANA = 100000f;
     public static final float TRANSFER_RATE = 100f;
 
     // モード定義
@@ -53,14 +53,38 @@ public class ManaBatteryBlockEntity extends BlockEntity {
         }
     }
 
-    private TransferMode mode = TransferMode.BIDIRECTIONAL;
+    /** 面ごとの転送モード（Direction.ordinal()で参照） */
+    private final TransferMode[] sideModes = new TransferMode[Direction.values().length];
+    /** 面ごとのCapabilityハンドラ */
+    private final LazyOptional<BlockManaCapability.IBlockMana>[] sideHandlers =
+        new LazyOptional[Direction.values().length];
+    /** side==null（面を指定しないアクセス）用のハンドラ。全許可扱い */
+    private LazyOptional<BlockManaCapability.IBlockMana> nullSideHandler;
+
     private final BlockManaCapability.BlockMana manaStorage;
-    private LazyOptional<BlockManaCapability.IBlockMana> manaHandler;
 
     public ManaBatteryBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
         this.manaStorage = new BlockManaCapability.BlockMana(MAX_MANA, TRANSFER_RATE, TRANSFER_RATE, true, true);
-        this.manaHandler = LazyOptional.of(() -> new ModeAwareManaStorage());
+        for (Direction dir : Direction.values()) {
+            sideModes[dir.ordinal()] = TransferMode.BIDIRECTIONAL;
+        }
+        rebuildHandlers();
+    }
+
+    /** モード変更時にCapabilityを作り直す */
+    private void rebuildHandlers() {
+        for (int i = 0; i < sideHandlers.length; i++) {
+            if (sideHandlers[i] != null) {
+                sideHandlers[i].invalidate();
+            }
+            final Direction dir = Direction.values()[i];
+            sideHandlers[i] = LazyOptional.of(() -> new ModeAwareManaStorage(dir));
+        }
+        if (nullSideHandler != null) {
+            nullSideHandler.invalidate();
+        }
+        nullSideHandler = LazyOptional.of(() -> new ModeAwareManaStorage(null));
     }
 
     /**
@@ -71,30 +95,52 @@ public class ManaBatteryBlockEntity extends BlockEntity {
     }
 
     /**
-     * モード切替
+     * 指定した面のモードを切り替える
      */
-    public void cycleMode() {
-        mode = mode.next();
-        // Capabilityを再作成してモード変更を反映
-        manaHandler.invalidate();
-        manaHandler = LazyOptional.of(() -> new ModeAwareManaStorage());
+    public void cycleMode(Direction side) {
+        int i = side.ordinal();
+        sideModes[i] = sideModes[i].next();
+        rebuildHandlers();
+        syncChange();
+    }
+
+    /** 全面を同じモードに揃える */
+    public void setAllModes(TransferMode mode) {
+        for (int i = 0; i < sideModes.length; i++) {
+            sideModes[i] = mode;
+        }
+        rebuildHandlers();
+        syncChange();
+    }
+
+    private void syncChange() {
         setChanged();
         if (level != null && !level.isClientSide()) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
     }
 
-    public TransferMode getMode() {
-        return mode;
+    public TransferMode getMode(Direction side) {
+        return sideModes[side.ordinal()];
     }
 
-    public Component getModeDisplayName() {
-        String color = switch (mode) {
+    public static String getModeColor(TransferMode mode) {
+        return switch (mode) {
             case INPUT_ONLY -> "§a";    // 緑
             case OUTPUT_ONLY -> "§c";   // 赤
             case BIDIRECTIONAL -> "§b"; // 水色
         };
-        return Component.literal(color).append(Component.translatable(mode.getTranslationKey()));
+    }
+
+    public Component getModeDisplayName(Direction side) {
+        TransferMode mode = getMode(side);
+        return Component.literal(getModeColor(mode))
+            .append(Component.translatable(mode.getTranslationKey()));
+    }
+
+    /** 面の表示名（上面/下面/北面…） */
+    public static Component getSideDisplayName(Direction side) {
+        return Component.translatable("side.aster_risk." + side.getSerializedName());
     }
 
     public float getMana() {
@@ -118,7 +164,24 @@ public class ManaBatteryBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         tag.put("manaStorage", manaStorage.serializeNBT());
-        tag.putInt("mode", mode.ordinal());
+        tag.putIntArray("sideModes", modesToArray());
+    }
+
+    private int[] modesToArray() {
+        int[] arr = new int[sideModes.length];
+        for (int i = 0; i < sideModes.length; i++) {
+            arr[i] = sideModes[i].ordinal();
+        }
+        return arr;
+    }
+
+    private void modesFromArray(int[] arr) {
+        TransferMode[] values = TransferMode.values();
+        for (int i = 0; i < sideModes.length && i < arr.length; i++) {
+            if (arr[i] >= 0 && arr[i] < values.length) {
+                sideModes[i] = values[arr[i]];
+            }
+        }
     }
 
     @Override
@@ -127,12 +190,19 @@ public class ManaBatteryBlockEntity extends BlockEntity {
         if (tag.contains("manaStorage")) {
             manaStorage.deserializeNBT(tag.getCompound("manaStorage"));
         }
-        if (tag.contains("mode")) {
+        if (tag.contains("sideModes")) {
+            modesFromArray(tag.getIntArray("sideModes"));
+        } else if (tag.contains("mode")) {
+            // 旧セーブデータ（全面共通モード）からの移行
             int modeOrdinal = tag.getInt("mode");
-            if (modeOrdinal >= 0 && modeOrdinal < TransferMode.values().length) {
-                mode = TransferMode.values()[modeOrdinal];
+            TransferMode[] values = TransferMode.values();
+            if (modeOrdinal >= 0 && modeOrdinal < values.length) {
+                for (int i = 0; i < sideModes.length; i++) {
+                    sideModes[i] = values[modeOrdinal];
+                }
             }
         }
+        rebuildHandlers();
     }
 
     @Override
@@ -140,7 +210,7 @@ public class ManaBatteryBlockEntity extends BlockEntity {
         CompoundTag tag = super.getUpdateTag();
         tag.putFloat("mana", manaStorage.getMana());
         tag.putFloat("maxMana", manaStorage.getMaxMana());
-        tag.putInt("mode", mode.ordinal());
+        tag.putIntArray("sideModes", modesToArray());
         return tag;
     }
 
@@ -150,8 +220,8 @@ public class ManaBatteryBlockEntity extends BlockEntity {
         if (tag.contains("mana")) {
             manaStorage.setMana(tag.getFloat("mana"));
         }
-        if (tag.contains("mode")) {
-            mode = TransferMode.values()[tag.getInt("mode")];
+        if (tag.contains("sideModes")) {
+            modesFromArray(tag.getIntArray("sideModes"));
         }
     }
 
@@ -165,7 +235,10 @@ public class ManaBatteryBlockEntity extends BlockEntity {
     @Override
     public <T> LazyOptional<T> getCapability(@Nonnull Capability<T> cap, @Nullable Direction side) {
         if (cap == BlockManaCapability.BLOCK_MANA) {
-            return manaHandler.cast();
+            if (side == null) {
+                return nullSideHandler.cast();
+            }
+            return sideHandlers[side.ordinal()].cast();
         }
         return super.getCapability(cap, side);
     }
@@ -173,13 +246,37 @@ public class ManaBatteryBlockEntity extends BlockEntity {
     @Override
     public void invalidateCaps() {
         super.invalidateCaps();
-        manaHandler.invalidate();
+        for (LazyOptional<BlockManaCapability.IBlockMana> handler : sideHandlers) {
+            if (handler != null) {
+                handler.invalidate();
+            }
+        }
+        if (nullSideHandler != null) {
+            nullSideHandler.invalidate();
+        }
     }
 
     /**
      * モードに応じてcanReceive/canExtractを制御するラッパー
      */
     private class ModeAwareManaStorage implements BlockManaCapability.IBlockMana {
+
+        /** null = 面を指定しないアクセス（全許可） */
+        @Nullable
+        private final Direction side;
+
+        ModeAwareManaStorage(@Nullable Direction side) {
+            this.side = side;
+        }
+
+        private boolean allowReceive() {
+            return side == null || getMode(side).canReceive();
+        }
+
+        private boolean allowExtract() {
+            return side == null || getMode(side).canExtract();
+        }
+
         @Override
         public float getMana() {
             return manaStorage.getMana();
@@ -202,7 +299,7 @@ public class ManaBatteryBlockEntity extends BlockEntity {
 
         @Override
         public float addMana(float amount) {
-            if (!mode.canReceive()) return 0;
+            if (!allowReceive()) return 0;
             float added = manaStorage.addMana(amount);
             if (added > 0) setChanged();
             return added;
@@ -210,7 +307,7 @@ public class ManaBatteryBlockEntity extends BlockEntity {
 
         @Override
         public float extractMana(float amount) {
-            if (!mode.canExtract()) return 0;
+            if (!allowExtract()) return 0;
             float extracted = manaStorage.extractMana(amount);
             if (extracted > 0) setChanged();
             return extracted;
@@ -218,12 +315,12 @@ public class ManaBatteryBlockEntity extends BlockEntity {
 
         @Override
         public boolean canReceive() {
-            return mode.canReceive() && manaStorage.getMana() < manaStorage.getMaxMana();
+            return allowReceive() && manaStorage.getMana() < manaStorage.getMaxMana();
         }
 
         @Override
         public boolean canExtract() {
-            return mode.canExtract() && manaStorage.getMana() > 0;
+            return allowExtract() && manaStorage.getMana() > 0;
         }
 
         @Override

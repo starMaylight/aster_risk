@@ -136,4 +136,14 @@ public class AltarCoreBlock extends BaseEntityBlock {
         TooltipHelper.addInfo(tooltip, ChatFormatting.GRAY, "tooltip.aster_risk.altar_core.use_start");
         TooltipHelper.addInfo(tooltip, ChatFormatting.GRAY, "tooltip.aster_risk.altar_core.use_status");
     }
+
+    /**
+     * レッドストーン信号の立ち上がりで処理を開始する（自動化用）
+     */
+    @Override
+    public void neighborChanged(BlockState state, Level level, BlockPos pos,
+                                Block block, BlockPos fromPos, boolean isMoving) {
+        super.neighborChanged(state, level, pos, block, fromPos, isMoving);
+        RedstoneActivatable.handleNeighborChanged(level, pos);
+    }
 }

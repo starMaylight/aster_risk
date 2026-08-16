@@ -31,7 +31,7 @@ import java.util.*;
  * 
  * パターンはPatternManagerからデータ駆動で読み込まれる
  */
-public class RitualCircleBlockEntity extends BlockEntity implements IManaReceiver {
+public class RitualCircleBlockEntity extends BlockEntity implements IManaReceiver, net.mcreator.asterrisk.block.RedstoneActivatable {
     
     private float mana = 0;
     private static final float MAX_MANA = 5000;
@@ -240,5 +240,23 @@ public class RitualCircleBlockEntity extends BlockEntity implements IManaReceive
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    // ===== レッドストーン起動 =====
+    private boolean redstonePowered = false;
+
+    @Override
+    public boolean activateByRedstone() {
+        return tryStartRitual();
+    }
+
+    @Override
+    public boolean wasRedstonePowered() {
+        return redstonePowered;
+    }
+
+    @Override
+    public void setRedstonePowered(boolean powered) {
+        this.redstonePowered = powered;
     }
 }

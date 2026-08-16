@@ -24,7 +24,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraft.world.item.ItemStack;
+import net.mcreator.asterrisk.item.PhaseSigilItem;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -46,6 +50,63 @@ public class PhaseAnvilBlockEntity extends BlockEntity {
 
     private ItemStack equipment = ItemStack.EMPTY;
     private ItemStack sigil = ItemStack.EMPTY;
+
+    /**
+     * 自動化用アイテムハンドラ。
+     * スロット0 = 装備 / スロット1 = 月相の刻印（加工中はロック）
+     */
+    private final LazyOptional<IItemHandler> itemHandlerOpt = LazyOptional.of(() -> new IItemHandler() {
+        @Override public int getSlots() { return 2; }
+
+        @Override public ItemStack getStackInSlot(int slot) {
+            return slot == 0 ? equipment : slot == 1 ? sigil : ItemStack.EMPTY;
+        }
+
+        @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            if (stack.isEmpty() || processing) return stack;
+            if (!isItemValid(slot, stack)) return stack;
+            if (!getStackInSlot(slot).isEmpty()) return stack;
+
+            if (!simulate) {
+                if (slot == 0) equipment = stack.copyWithCount(1);
+                else sigil = stack.copyWithCount(1);
+                syncChange();
+            }
+            ItemStack rest = stack.copy();
+            rest.shrink(1);
+            return rest;
+        }
+
+        @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            if (amount <= 0 || processing) return ItemStack.EMPTY;
+            ItemStack cur = getStackInSlot(slot);
+            if (cur.isEmpty()) return ItemStack.EMPTY;
+            ItemStack result = cur.copy();
+            if (!simulate) {
+                if (slot == 0) equipment = ItemStack.EMPTY;
+                else if (slot == 1) sigil = ItemStack.EMPTY;
+                else return ItemStack.EMPTY;
+                syncChange();
+            }
+            return result;
+        }
+
+        @Override public int getSlotLimit(int slot) { return 1; }
+
+        @Override public boolean isItemValid(int slot, ItemStack stack) {
+            if (processing) return false;
+            if (slot == 0) return stack.isDamageableItem() && !(stack.getItem() instanceof PhaseSigilItem);
+            if (slot == 1) return stack.getItem() instanceof PhaseSigilItem;
+            return false;
+        }
+    });
+
+    private void syncChange() {
+        setChanged();
+        if (level != null && !level.isClientSide()) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
+    }
     
     private int processProgress = 0;
     private boolean processing = false;
@@ -270,12 +331,16 @@ public class PhaseAnvilBlockEntity extends BlockEntity {
         if (cap == BlockManaCapability.BLOCK_MANA) {
             return manaHandler.cast();
         }
+        if (cap == ForgeCapabilities.ITEM_HANDLER) {
+            return itemHandlerOpt.cast();
+        }
         return super.getCapability(cap, side);
     }
 
     @Override
     public void invalidateCaps() {
         super.invalidateCaps();
+        itemHandlerOpt.invalidate();
         manaHandler.invalidate();
     }
 }

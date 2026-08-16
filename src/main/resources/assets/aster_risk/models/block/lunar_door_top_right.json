@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/door_top_right",
+  "textures": {
+    "top": "aster_risk:block/lunar_door_top",
+    "bottom": "aster_risk:block/lunar_door_bottom"
+  },
+  "render_type": "minecraft:cutout"
+}

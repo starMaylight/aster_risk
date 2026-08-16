@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "aster_risk:block/chiseled_eclipse_stone",
+    "particle": "aster_risk:block/chiseled_eclipse_stone"
+  }
+}
