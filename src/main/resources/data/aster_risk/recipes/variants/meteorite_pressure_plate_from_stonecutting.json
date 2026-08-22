@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "aster_risk:meteorite_block"
+  },
+  "result": "aster_risk:meteorite_pressure_plate",
+  "count": 1
+}

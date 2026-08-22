@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "aster_risk:moonstone_block"
+  },
+  "result": "aster_risk:moonstone_bricks",
+  "count": 4
+}

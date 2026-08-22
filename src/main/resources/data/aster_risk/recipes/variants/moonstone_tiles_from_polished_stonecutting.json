@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "aster_risk:polished_moonstone"
+  },
+  "result": "aster_risk:moonstone_tiles",
+  "count": 1
+}

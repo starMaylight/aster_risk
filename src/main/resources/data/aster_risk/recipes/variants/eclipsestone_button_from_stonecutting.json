@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "aster_risk:eclipsestone"
+  },
+  "result": "aster_risk:eclipsestone_button",
+  "count": 1
+}
